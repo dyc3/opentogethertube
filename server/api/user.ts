@@ -10,6 +10,7 @@ import type { QueueMode, Visibility } from "ott-common/models/types.js";
 import { OttApiRequestAccountUpdateSchema } from "ott-common/models/zod-schemas.js";
 import { consumeRateLimitPoints } from "../rate-limit.js";
 import usermanager from "../usermanager.js";
+import { type User, updateUser } from "../storage/user.js";
 import { eq } from "drizzle-orm";
 import { getDb } from "../database/client.js";
 
@@ -81,6 +82,7 @@ const patchAccount: RequestHandler<
 
 	const { email, newPassword } = parsed.data;
 	const { currentPassword } = parsed.data;
+	const changes: Partial<Pick<User, "email" | "salt" | "hash">> = {};
 
 	if (email !== undefined) {
 		if (req.user.email !== email && (await usermanager.isEmailTaken(email))) {
@@ -95,7 +97,7 @@ const patchAccount: RequestHandler<
 			return;
 		}
 
-		req.user.email = email;
+		changes.email = email;
 	}
 
 	if (newPassword !== undefined) {
@@ -128,7 +130,7 @@ const patchAccount: RequestHandler<
 		}
 
 		try {
-			await usermanager.changeUserPassword(req.user, newPassword);
+			Object.assign(changes, await usermanager.hashNewPassword(newPassword));
 		} catch (err) {
 			res.status(400).json({
 				success: false,
@@ -139,8 +141,10 @@ const patchAccount: RequestHandler<
 			});
 			return;
 		}
-	} else if (email !== undefined) {
-		await req.user.save();
+	}
+
+	if (Object.keys(changes).length > 0) {
+		req.user = await updateUser(req.user.id, changes);
 	}
 
 	res.json({
@@ -180,8 +184,7 @@ const deleteDiscordLink: RequestHandler<never, OttResponseBody> = async (req, re
 		return;
 	}
 
-	req.user.discordId = null;
-	await req.user.save();
+	req.user = await updateUser(req.user.id, { discordId: null });
 
 	res.json({
 		success: true,

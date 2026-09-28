@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, afterEach } from
 import request from "supertest";
 import { main } from "../../../app.js";
 import usermanager from "../../../usermanager.js";
-import type { User } from "../../../models/user.js";
+import { type User, deleteUser } from "../../../storage/user.js";
 import type { MockMailer } from "../../../mailer.js";
 import { conf } from "../../../ott-config.js";
 import { redisClient } from "../../../redisclient.js";
@@ -44,8 +44,8 @@ describe("Account Recovery", () => {
 	});
 
 	afterAll(async () => {
-		await emailUser.destroy();
-		await noEmailUser.destroy();
+		await deleteUser(emailUser.id);
+		await deleteUser(noEmailUser.id);
 		conf.set("mail.enabled", false);
 	});
 

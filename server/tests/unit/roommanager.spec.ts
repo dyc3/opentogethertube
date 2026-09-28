@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
 import roommanager, { redisStateToState } from "../../roommanager.js";
-import { Room as DbRoom, loadModels } from "../../models/index.js";
+import { eq } from "drizzle-orm";
+import { initDb } from "../../database/client.js";
+import { getTestDb } from "./database/test-db.js";
 import { Room, type RoomStateFromRedis } from "../../room.js";
 import { BehaviorOption, QueueMode, Role, Visibility } from "ott-common/models/types.js";
 import dayjs from "dayjs";
@@ -10,9 +12,19 @@ import { VideoQueue } from "../../../server/videoqueue.js";
 import { buildClients, redisClient } from "../../redisclient.js";
 import { UnloadReason } from "../../generated.js";
 
+async function findDbRoom(name: string) {
+	const { db, schema } = getTestDb();
+	return (await db.query.rooms.findFirst({ where: eq(schema.rooms.name, name) })) ?? null;
+}
+
+async function deleteDbRoom(name: string) {
+	const { db, schema } = getTestDb();
+	await db.delete(schema.rooms).where(eq(schema.rooms.name, name));
+}
+
 describe("Room manager", () => {
 	beforeAll(async () => {
-		loadModels();
+		initDb();
 		await buildClients();
 	});
 
@@ -33,7 +45,7 @@ describe("Room manager", () => {
 					isTemporary: false,
 					title: "asdf1234",
 				});
-				const room = await DbRoom.findOne({ where: { name: roomName } });
+				const room = await findDbRoom(roomName);
 				expect(room).not.toBeNull();
 				expect(room?.permissions).not.toBeNull();
 				expect(room?.permissions).toBeInstanceOf(Array);
@@ -46,7 +58,7 @@ describe("Room manager", () => {
 				expect(room?.["role-admin"]).toBeInstanceOf(Array);
 				expect(room?.["role-mod"]).toBeInstanceOf(Array);
 				expect(room?.["role-trusted"]).toBeInstanceOf(Array);
-				await room?.destroy();
+				await deleteDbRoom(roomName);
 			},
 			{ retry: 2 },
 		);
@@ -63,7 +75,7 @@ describe("Room manager", () => {
 					visibility: Visibility.Unlisted,
 					queueMode: QueueMode.Vote,
 				});
-				const room = await DbRoom.findOne({ where: { name: roomName } });
+				const room = await findDbRoom(roomName);
 				expect(room).not.toBeNull();
 				expect(room).toMatchObject({
 					name: roomName,
@@ -72,7 +84,7 @@ describe("Room manager", () => {
 					visibility: Visibility.Unlisted,
 					queueMode: QueueMode.Vote,
 				});
-				await room?.destroy();
+				await deleteDbRoom(roomName);
 			},
 			{ retry: 2 },
 		);
@@ -126,21 +138,21 @@ describe("Room manager", () => {
 
 				await room.sync();
 
-				let dbRoom = await DbRoom.findOne({ where: { name: roomName } });
+				let dbRoom = await findDbRoom(roomName);
 				expect(dbRoom).not.toBeNull();
 				expect(dbRoom?.prevQueue).toEqual([{ service: "direct", id: "foo" }]);
 
 				// prevQueue becomes null in "room.onBeforeUnload()" if prevQueue.length is 0
 				await roommanager.unloadRoom(roomName, UnloadReason.Keepalive);
 
-				dbRoom = await DbRoom.findOne({ where: { name: roomName } });
+				dbRoom = await findDbRoom(roomName);
 				expect(dbRoom).not.toBeNull();
 				expect(dbRoom?.prevQueue).toBeNull();
 
 				const loaded = (await roommanager.getRoom(roomName)).unwrap();
 				expect(loaded.prevQueue).toBeNull();
 			} finally {
-				await DbRoom.destroy({ where: { name: roomName } });
+				await deleteDbRoom(roomName);
 			}
 		});
 
@@ -177,7 +189,7 @@ describe("Room manager", () => {
 					{ service: "direct", id: "video3" },
 				]);
 				await room.sync();
-				const saved = await DbRoom.findOne({ where: { name: roomName } });
+				const saved = await findDbRoom(roomName);
 				expect(saved?.prevQueue).toEqual([
 					{ service: "direct", id: "video1", startAt: 0 },
 					{ service: "direct", id: "video2" },
@@ -200,7 +212,7 @@ describe("Room manager", () => {
 				]);
 			} finally {
 				await redisClient.del(`room:${roomName}`);
-				await DbRoom.destroy({ where: { name: roomName } });
+				await deleteDbRoom(roomName);
 			}
 		});
 
@@ -211,16 +223,16 @@ describe("Room manager", () => {
 				const room = (await roommanager.getRoom(roomName)).unwrap();
 				await room.queue.enqueue({ service: "direct", id: "video" });
 				await room.sync();
-				expect((await DbRoom.findOne({ where: { name: roomName } }))?.prevQueue).toEqual([
+				expect((await findDbRoom(roomName))?.prevQueue).toEqual([
 					{ service: "direct", id: "video" },
 				]);
 
 				await room.queue.dequeue();
 				await room.sync();
-				expect((await DbRoom.findOne({ where: { name: roomName } }))?.prevQueue).toBeNull();
+				expect((await findDbRoom(roomName))?.prevQueue).toBeNull();
 			} finally {
 				await redisClient.del(`room:${roomName}`);
-				await DbRoom.destroy({ where: { name: roomName } });
+				await deleteDbRoom(roomName);
 			}
 		});
 	});

@@ -5,8 +5,6 @@ import validator from "validator";
 import express, { type ErrorRequestHandler, type RequestHandler } from "express";
 import passport from "passport";
 import crypto from "node:crypto";
-import { eq, sql } from "drizzle-orm";
-import { User as ModelUser } from "./models/user.js";
 import { delPattern, redisClient } from "./redisclient.js";
 import { type RateLimiterAbstract, RateLimiterMemory } from "rate-limiter-flexible";
 import { RateLimiterRedisv4, consumeRateLimitPoints, rateLimiter } from "./rate-limit.js";
@@ -24,7 +22,18 @@ import {
 import { conf } from "./ott-config.js";
 import type { AuthToken, UserAccountAttributes } from "ott-common/models/types.js";
 import { EventEmitter } from "node:events";
-import { getDb } from "./database/client.js";
+import {
+	type User,
+	createUser,
+	deleteUser,
+	findUserByDiscordId,
+	findUserByEmail,
+	findUserByEmailOrUsername,
+	findUserById,
+	findUserByUsername,
+	transferOwnedRooms,
+	updateUser,
+} from "./storage/user.js";
 import { type Email, type Mailer, type MailerError, MailjetMailer, MockMailer } from "./mailer.js";
 import { type Result, err } from "ott-common/result.js";
 import type {
@@ -49,8 +58,6 @@ const PASSWORD_HAS_NUMBER_REGEX = /^(?=.*[0-9])/;
 const PASSWORD_HAS_SYMBOL_REGEX = /^(?=.*[!@#$%^&*])/;
 const PASSWORD_MIN_LENGTH_REGEX = /^(?=.{8,})/;
 const TRAILING_NULL_BYTES_REGEX = /\0+$/;
-
-type User = ModelUser;
 
 export type UserManagerEvents = "userModified" | "login" | "logout";
 export type UserManagerEventHandlers<E> = E extends "userModified"
@@ -85,160 +92,6 @@ function getUniqueConstraintFields(err: unknown): string[] {
 	return ["username", "email", "discordId"].filter(
 		field => detail.includes(field) || message.includes(field),
 	);
-}
-
-async function createUser(values: {
-	username: string;
-	email?: string | null;
-	salt?: Buffer | null;
-	hash?: Buffer | null;
-	discordId?: string | null;
-}): Promise<User> {
-	const context = getDb();
-	const now = new Date();
-	const insertValues = {
-		username: values.username,
-		email: values.email ?? null,
-		salt: values.salt ?? null,
-		hash: values.hash ?? null,
-		discordId: values.discordId ?? null,
-		createdAt: now,
-		updatedAt: now,
-	};
-
-	const rows =
-		context.dialect === "postgres"
-			? await context.db.insert(context.schema.users).values(insertValues).returning()
-			: await context.db.insert(context.schema.users).values(insertValues).returning();
-
-	return new ModelUser(rows[0]);
-}
-
-async function updateUser(id: number, values: Partial<Omit<User, "id">>): Promise<User> {
-	const context = getDb();
-	const updateValues = {
-		...values,
-		updatedAt: new Date(),
-	};
-	const rows =
-		context.dialect === "postgres"
-			? await context.db
-					.update(context.schema.users)
-					.set(updateValues)
-					.where(eq(context.schema.users.id, id))
-					.returning()
-			: await context.db
-					.update(context.schema.users)
-					.set(updateValues)
-					.where(eq(context.schema.users.id, id))
-					.returning();
-	if (!rows[0]) {
-		throw new UserNotFound();
-	}
-	return new ModelUser(rows[0]);
-}
-
-async function deleteUser(id: number) {
-	const context = getDb();
-	if (context.dialect === "postgres") {
-		await context.db.delete(context.schema.users).where(eq(context.schema.users.id, id));
-		return;
-	}
-	await context.db.delete(context.schema.users).where(eq(context.schema.users.id, id));
-}
-
-async function transferOwnedRooms(fromUserId: number, toUserId: number) {
-	const context = getDb();
-	const values = { ownerId: toUserId, updatedAt: new Date() };
-	if (context.dialect === "postgres") {
-		await context.db
-			.update(context.schema.rooms)
-			.set(values)
-			.where(eq(context.schema.rooms.ownerId, fromUserId));
-		return;
-	}
-	await context.db
-		.update(context.schema.rooms)
-		.set(values)
-		.where(eq(context.schema.rooms.ownerId, fromUserId));
-}
-
-async function findUserById(id: number): Promise<User | null> {
-	const context = getDb();
-	const rows =
-		context.dialect === "postgres"
-			? await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.id, id))
-					.limit(1)
-			: await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.id, id))
-					.limit(1);
-	return rows[0] ? new ModelUser(rows[0]) : null;
-}
-
-async function findUserByDiscordId(discordId: string): Promise<User | null> {
-	const context = getDb();
-	const rows =
-		context.dialect === "postgres"
-			? await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.discordId, discordId))
-					.limit(1)
-			: await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.discordId, discordId))
-					.limit(1);
-	return rows[0] ? new ModelUser(rows[0]) : null;
-}
-
-async function findUserByEmail(email: string): Promise<User | null> {
-	const context = getDb();
-	const rows =
-		context.dialect === "postgres"
-			? await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.email, email))
-					.limit(1)
-			: await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.email, email))
-					.limit(1);
-	return rows[0] ? new ModelUser(rows[0]) : null;
-}
-
-async function findUserByUsername(username: string): Promise<User | null> {
-	const context = getDb();
-	const rows =
-		context.dialect === "postgres"
-			? await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.username, username))
-					.limit(1)
-			: await context.db
-					.select()
-					.from(context.schema.users)
-					.where(eq(context.schema.users.username, username))
-					.limit(1);
-	return rows[0] ? new ModelUser(rows[0]) : null;
-}
-
-async function findUserByEmailOrUsername(user: string): Promise<User | null> {
-	const context = getDb();
-	const whereClause = sql`${context.schema.users.email} = ${user} OR lower(${context.schema.users.username}) = lower(${user})`;
-	const rows =
-		context.dialect === "postgres"
-			? await context.db.select().from(context.schema.users).where(whereClause).limit(1)
-			: await context.db.select().from(context.schema.users).where(whereClause).limit(1);
-	return rows[0] ? new ModelUser(rows[0]) : null;
 }
 
 export function setup() {
@@ -1064,22 +917,30 @@ async function sendPasswordResetEmail(email: string): Promise<Result<void, Maile
 }
 
 /**
+ * Validates a new password and returns the salt and hash to store for it.
+ */
+async function hashNewPassword(
+	newPassword: string,
+	opts: { validatePassword?: boolean } = {},
+): Promise<{ salt: Buffer; hash: Buffer }> {
+	const options = _.defaults(opts, { validatePassword: true });
+	if (options?.validatePassword && !isPasswordValid(newPassword)) {
+		throw new BadPasswordError();
+	}
+	const salt = crypto.randomBytes(128);
+	const hash = Buffer.from(await argon2.hash(Buffer.concat([salt, Buffer.from(newPassword)])));
+	return { salt, hash };
+}
+
+/**
  * Changes a user's password.
  */
 async function changeUserPassword(
 	user: User,
 	newPassword: string,
 	opts: { validatePassword?: boolean } = {},
-) {
-	const options = _.defaults(opts, { validatePassword: true });
-	if (options?.validatePassword && !isPasswordValid(newPassword)) {
-		throw new BadPasswordError();
-	}
-	const newSalt = crypto.randomBytes(128);
-	const hash = Buffer.from(await argon2.hash(Buffer.concat([newSalt, Buffer.from(newPassword)])));
-	user.hash = hash;
-	user.salt = newSalt;
-	await user.save();
+): Promise<User> {
+	return await updateUser(user.id, await hashNewPassword(newPassword, opts));
 }
 
 const errorHandler: ErrorRequestHandler = (err: Error, req, res) => {
@@ -1150,6 +1011,7 @@ export default {
 	registerUserSocial,
 	connectSocial,
 	changeUserPassword,
+	hashNewPassword,
 	verifyUserPassword,
 	getUser,
 	isUsernameTaken,

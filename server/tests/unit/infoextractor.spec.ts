@@ -17,7 +17,7 @@ import { UnsupportedMimeTypeException, OutOfQuotaException } from "../../excepti
 import { ServiceAdapter } from "../../serviceadapter.js";
 import { buildClients, redisClient } from "../../redisclient.js";
 import _ from "lodash";
-import { loadModels } from "../../models/index.js";
+import { initDb } from "../../database/client.js";
 import { loadConfigFile, conf } from "../../ott-config.js";
 import type { Video, VideoMetadata, VideoService } from "ott-common/models/video.js";
 
@@ -31,7 +31,7 @@ describe("InfoExtractor", () => {
 	beforeAll(async () => {
 		loadConfigFile();
 		conf.set("info_extractor.youtube.api_key", "fake");
-		loadModels();
+		initDb();
 		await buildClients();
 		await initExtractor();
 	});
