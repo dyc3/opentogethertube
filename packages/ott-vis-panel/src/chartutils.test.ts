@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import type { BoundingBox } from "treeutils";
 import { calcZoomTransform } from "../src/chartutils";
 
