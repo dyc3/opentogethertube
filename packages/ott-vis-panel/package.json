@@ -16,8 +16,8 @@
 		"e2e:update": "npm exec cypress install && npm exec grafana-e2e run --update-screenshots",
 		"server": "docker-compose up --build",
 		"sign": "npx --yes @grafana/sign-plugin@latest",
-		"lint": "tsc --noEmit && ../../node_modules/.bin/biome check --write .",
-		"lint-ci": "tsc --noEmit && ../../node_modules/.bin/biome ci ."
+		"lint": "tsc --noEmit && biome check --write .",
+		"lint-ci": "tsc --noEmit && biome ci ."
 	},
 	"devDependencies": {
 		"@babel/core": "^7.21.4",
