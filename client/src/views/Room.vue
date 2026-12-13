@@ -53,13 +53,13 @@
 				</div>
 			</div>
 			<div
-				class="grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(400px,70vh)] max-lg:grid-cols-1 group-data-[fullscreen=true]/room:m-0 group-data-[fullscreen=true]/room:block group-data-[fullscreen=true]/room:h-screen group-data-[fullscreen=true]/room:max-h-screen group-data-[fullscreen=true]/room:w-screen group-data-[fullscreen=true]/room:aspect-[inherit] group-data-[layout=theater]/room:grid-rows-[minmax(400px,85vh)]"
+				class="grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(400px,70vh)] max-lg:grid-cols-1 group-data-[fullscreen=true]/room:m-0 group-data-[fullscreen=true]/room:block group-data-[fullscreen=true]/room:h-dvh group-data-[fullscreen=true]/room:max-h-dvh group-data-[fullscreen=true]/room:w-screen group-data-[fullscreen=true]/room:aspect-[inherit] group-data-[layout=theater]/room:grid-rows-[minmax(400px,85vh)]"
 			>
 				<div
-					class="relative z-31 flex h-full flex-col group-data-[fullscreen=true]/room:max-h-screen group-data-[fullscreen=true]/room:w-full! group-data-[fullscreen=true]/room:p-0"
+					class="relative z-31 flex h-full flex-col group-data-[fullscreen=true]/room:max-h-dvh group-data-[fullscreen=true]/room:w-full! group-data-[fullscreen=true]/room:p-0"
 				>
 					<div
-						class="size-full group-data-[fullscreen=true]/room:h-screen"
+						class="size-full group-data-[fullscreen=true]/room:h-dvh"
 						ref="playerContainer"
 					>
 						<OmniPlayer
@@ -343,7 +343,7 @@ import { useStore } from "@/store";
 import { useI18n } from "vue-i18n";
 import { useRouter, useRoute } from "vue-router";
 import type { ServerMessageSync } from "ott-common/models/messages";
-import { useScreenOrientation, useMouseInElement } from "@vueuse/core";
+import { useScreenOrientation, useMouseInElement, useMediaQuery } from "@vueuse/core";
 import { KeyboardShortcuts, RoomKeyboardShortcutsKey } from "@/util/keyboard-shortcuts";
 import VideoControls from "@/components/controls/VideoControls.vue";
 import RestoreQueue from "@/components/RestoreQueue.vue";
@@ -351,7 +351,12 @@ import VoteSkip from "@/components/VoteSkip.vue";
 import { waitForToken } from "@/util/token";
 import { useSfx } from "@/plugins/sfx";
 import { secondsToTimestamp } from "@/util/timestamp";
-import { useCaptions, useMediaPlayer, useVolume } from "@/components/composables";
+import {
+	useCaptions,
+	useMediaPlayer,
+	useRoomFullscreen,
+	useVolume,
+} from "@/components/composables";
 import { useGrants } from "@/components/composables/grants";
 import { isOfficialSite } from "@/util/misc";
 import { Visibility } from "ott-common/models/types";
@@ -711,10 +716,9 @@ export default defineComponent({
 		}
 
 		// misc UI stuff
-		const isMobile = computed(
-			() => window.matchMedia("only screen and (max-width: 760px)").matches,
-		);
+		const isMobile = useMediaQuery("only screen and (max-width: 760px)");
 		const orientation = useScreenOrientation();
+		const fullscreen = useRoomFullscreen();
 		const queueTab = ref<QueueTab>("queue");
 		const roomSettingsForm = ref<typeof RoomSettingsForm | null>(null);
 
@@ -729,14 +733,19 @@ export default defineComponent({
 				}
 				if (isMobile.value) {
 					if (newOrientation.startsWith("landscape")) {
-						// this promise is rejected if the fullscreen request is denied
-						await document.documentElement.requestFullscreen();
-						window.scrollTo({ top: 0, behavior: "smooth" });
+						await fullscreen.enter();
 					} else {
-						document.exitFullscreen();
+						await fullscreen.exit();
 					}
 				}
 			});
+		});
+
+		onUnmounted(() => {
+			// pseudo-fullscreen would otherwise keep the navbar hidden on other pages
+			if (fullscreen.isFullscreen.value && !document.fullscreenElement) {
+				fullscreen.exit();
+			}
 		});
 
 		watch(queueTab, async newTab => {

@@ -162,3 +162,9 @@ export function getFriendlyResolutionLabel(videoTrack: VideoTrack): number {
 	// Generic fallback
 	return height;
 }
+
+export function formatPlaybackRate(rate: number): string {
+	return `${rate.toLocaleString(undefined, {
+		maximumFractionDigits: 2,
+	})}x`;
+}

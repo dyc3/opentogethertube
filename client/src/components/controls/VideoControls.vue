@@ -1,6 +1,7 @@
 <template>
 	<div class="video-controls-wrapper">
 		<div
+			ref="controls"
 			:class="{
 				'video-controls': true,
 				'in-video': mode === 'in-video',
@@ -10,13 +11,13 @@
 		>
 			<VideoProgressSlider :current-position="sliderPosition" />
 			<div class="controls-row2">
-				<BasicControls :current-position="truePosition" />
-				<VolumeControl />
+				<BasicControls :current-position="truePosition" :compact="compact" />
+				<VolumeControl :compact="compact" />
 				<TimestampDisplay :current-position="truePosition" data-cy="timestamp-display" />
 				<div class="grow"><!-- Spacer --></div>
-				<ClosedCaptionsSwitcher />
-				<PlaybackRateSwitcher />
-				<VideoSettings />
+				<ClosedCaptionsSwitcher v-if="!compact" />
+				<PlaybackRateSwitcher v-if="!compact" />
+				<VideoSettings :compact="compact" />
 				<PictureInPictureButton />
 				<LayoutSwitcher />
 			</div>
@@ -25,6 +26,8 @@
 </template>
 
 <script lang="ts" setup>
+import { computed, useTemplateRef } from "vue";
+import { useElementSize } from "@vueuse/core";
 import BasicControls from "./BasicControls.vue";
 import ClosedCaptionsSwitcher from "./ClosedCaptionsSwitcher.vue";
 import LayoutSwitcher from "./LayoutSwitcher.vue";
@@ -46,6 +49,14 @@ withDefaults(
 		mode: "in-video",
 	},
 );
+
+/** Below this width (in px), the full set of controls doesn't fit on one row. */
+const COMPACT_CONTROLS_WIDTH = 680;
+
+// Measure the controls instead of the viewport, because the chat panel can make the player narrow on desktop too.
+const controls = useTemplateRef("controls");
+const { width: controlsWidth } = useElementSize(controls);
+const compact = computed(() => controlsWidth.value < COMPACT_CONTROLS_WIDTH);
 </script>
 
 <!-- biome-ignore lint/suspicious/useScopedStyles: biome migration -->
@@ -95,6 +106,9 @@ withDefaults(
 	.controls-row2 {
 		display: flex;
 		align-items: center;
+		min-width: 0;
+		// never let the controls widen the page, which makes mobile browsers zoom out
+		overflow-x: clip;
 	}
 }
 </style>

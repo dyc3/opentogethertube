@@ -174,6 +174,18 @@ export function useCaptions() {
 	};
 }
 
+/** Whether captions can be turned on and off, even if the player can't list its caption tracks. */
+export function useCanToggleCaptions() {
+	const store = useStore();
+	return computed(() => {
+		// For YouTube, always enable caption switch, since its api doesn't return tracklist
+		if (store.state.room.currentSource?.service === "youtube") {
+			return true;
+		}
+		return isCaptionsSupported.value && captionsTracks.value.length > 0;
+	});
+}
+
 const isQualitySupported: Ref<boolean> = ref(false);
 const videoTracks: Ref<VideoTrack[]> = ref([]);
 const currentVideoTrack: Ref<number> = ref(-1);

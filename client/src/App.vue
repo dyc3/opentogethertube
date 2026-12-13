@@ -212,7 +212,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useDisplay } from "@/components/ui/useDisplay";
 import { mdiBug, mdiHeart, mdiPlusBox, mdiMenu } from "@mdi/js";
-import { defineComponent, onMounted, ref, computed } from "vue";
+import { defineComponent, onMounted, ref, computed, watch } from "vue";
 import { API } from "@/common-http";
 import CreateRoomForm from "@/components/CreateRoomForm.vue";
 import LogInForm from "@/components/LogInForm.vue";
@@ -297,13 +297,7 @@ const App = defineComponent({
 			});
 
 			document.addEventListener("fullscreenchange", () => {
-				if (document.fullscreenElement) {
-					store.commit("SET_FULLSCREEN", true);
-					document.querySelector("html")?.classList.add("scrollbarBeGone");
-				} else {
-					store.commit("SET_FULLSCREEN", false);
-					document.querySelector("html")?.classList.remove("scrollbarBeGone");
-				}
+				store.commit("SET_FULLSCREEN", !!document.fullscreenElement);
 			});
 
 			await store.dispatch("settings/load");
@@ -320,6 +314,10 @@ const App = defineComponent({
 		});
 
 		const fullscreen = computed(() => store.state.fullscreen);
+		// also covers pseudo-fullscreen, which doesn't fire `fullscreenchange`
+		watch(fullscreen, isFullscreen => {
+			document.querySelector("html")?.classList.toggle("scrollbarBeGone", isFullscreen);
+		});
 
 		return {
 			showCreateRoomForm,

@@ -22,19 +22,10 @@ import { Icon } from "@/components/ui/icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { computed } from "vue";
 import { mdiClosedCaption, mdiClosedCaptionOutline } from "@mdi/js";
-import { useCaptions } from "../composables";
-import { useStore } from "@/store";
+import { useCanToggleCaptions, useCaptions } from "../composables";
 
-const store = useStore();
 const captions = useCaptions();
-
-const supported = computed(() => {
-	// For YouTube, always enable caption switch, since its api doesn't return tracklist
-	if (store.state.room.currentSource?.service === "youtube") {
-		return true;
-	}
-	return captions.isCaptionsSupported.value && captions.captionsTracks.value.length > 0;
-});
+const supported = useCanToggleCaptions();
 const enabled = computed(() => captions.isCaptionsEnabled.value);
 
 function toggleCaptions() {
