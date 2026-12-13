@@ -649,6 +649,13 @@
 	.scrollbarBeGone::-webkit-scrollbar {
 		display: none;
 	}
+
+	/* Set by useRoomFullscreen() for pseudo-fullscreen, used on iPhones, which lack the Fullscreen API. */
+	.pseudo-fullscreen,
+	.pseudo-fullscreen body {
+		overflow: hidden;
+		overscroll-behavior: none;
+	}
 }
 
 @utility label-mono {

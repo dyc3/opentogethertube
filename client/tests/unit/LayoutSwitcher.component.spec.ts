@@ -30,9 +30,12 @@ describe("LayoutSwitcher component", () => {
 
 		await wrapper.get(FULLSCREEN_BUTTON).trigger("click");
 		await vi.waitFor(() => expect(store.state.fullscreen).toBe(true));
+		// the page must not scroll the player out of view
+		expect(document.documentElement.classList).toContain("pseudo-fullscreen");
 
 		await wrapper.get(FULLSCREEN_BUTTON).trigger("click");
 		await vi.waitFor(() => expect(store.state.fullscreen).toBe(false));
+		expect(document.documentElement.classList).not.toContain("pseudo-fullscreen");
 	});
 
 	it("uses the Fullscreen API when it is available", async () => {

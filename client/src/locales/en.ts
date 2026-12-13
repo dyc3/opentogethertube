@@ -198,6 +198,7 @@ export default {
 		"toggle-on": "On",
 		"toggle-off": "Off",
 		"mute-volume": "Mute",
+		volume: "Volume",
 		"close-chat": "Close chat",
 		"open-chat": "Open chat",
 		"scroll-chat-bottom": "Scroll to bottom",

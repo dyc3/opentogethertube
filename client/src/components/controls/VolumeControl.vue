@@ -32,7 +32,7 @@ import { useVolume } from "../composables";
 import { mdiVolumeHigh, mdiVolumeMedium, mdiVolumeLow, mdiVolumeOff } from "@mdi/js";
 
 defineProps<{
-	/** Hides the slider. iOS ignores volume set from code anyway, so the mute button is enough. */
+	/** Hides the slider, which moves into the player settings menu. */
 	compact?: boolean;
 }>();
 

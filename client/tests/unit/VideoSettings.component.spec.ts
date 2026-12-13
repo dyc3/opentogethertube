@@ -17,13 +17,22 @@ describe("VideoSettings component", () => {
 		useCaptions().isCaptionsEnabled.value = false;
 	});
 
-	it("only shows the captions and playback speed items when compact", async () => {
+	it("only shows the volume, captions and playback speed items when compact", async () => {
 		const { wrapper } = mountComponent(VideoSettings);
 		await wrapper.get('button[aria-label="Player settings"]').trigger("click");
 
 		expect(findMenuItem("Quality")).toBeDefined();
+		expect(document.body.querySelector('[data-cy="settings-volume"]')).toBeNull();
 		expect(findMenuItem("Show captions")).toBeUndefined();
 		expect(findMenuItem("Playback speed")).toBeUndefined();
+	});
+
+	it("shows a volume slider in the compact menu", async () => {
+		const { wrapper } = mountComponent(VideoSettings, { props: { compact: true } });
+		await wrapper.get('button[aria-label="Player settings"]').trigger("click");
+
+		const slider = document.body.querySelector('[data-cy="settings-volume"] [role="slider"]');
+		expect(slider?.getAttribute("aria-valuenow")).toBe("100");
 	});
 
 	it("toggles captions from the compact menu", async () => {
