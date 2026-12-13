@@ -41,7 +41,10 @@
 				:aria-label="$t('room.toggle-fullscreen')"
 				@click="toggleFullscreen()"
 			>
-				<Icon :icon="mdiFullscreenExit" class="size-5" />
+				<Icon
+					:icon="fullscreen.isFullscreen.value ? mdiFullscreenExit : mdiFullscreen"
+					class="size-5"
+				/>
 			</Button>
 		</TooltipTrigger>
 		<TooltipContent side="bottom">{{ $t("room.toggle-fullscreen") }}</TooltipContent>
@@ -52,30 +55,35 @@
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { mdiSquareOutline, mdiFullscreenExit } from "@mdi/js";
-import { computed, onMounted, shallowRef } from "vue";
+import { mdiSquareOutline, mdiFullscreen, mdiFullscreenExit } from "@mdi/js";
+import { onMounted, shallowRef } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { useStore } from "@/store";
 import { RoomLayoutMode } from "@/stores/settings";
 import { useRoomKeyboardShortcuts } from "@/util/keyboard-shortcuts";
+import { useRoomFullscreen } from "../composables";
 
 const store = useStore();
+const fullscreen = useRoomFullscreen();
 const layoutTooltip = shallowRef(false);
 
-const isMobile = computed(() => {
-	return window.matchMedia("only screen and (max-width: 760px)").matches;
-});
+const isMobile = useMediaQuery("only screen and (max-width: 760px)");
 
-function toggleFullscreen() {
-	if (document.fullscreenElement) {
-		document.exitFullscreen();
-	} else {
-		document.documentElement.requestFullscreen();
-		if (isMobile.value) {
-			// force the device into landscape mode to get the user to rotate the device
-			// but still allow exiting fullscreen by rotating the device back to portrait
-			if (screen.orientation) {
-				screen.orientation.lock("landscape").then(() => screen.orientation.unlock());
-			}
+async function toggleFullscreen() {
+	if (fullscreen.isFullscreen.value) {
+		await fullscreen.exit();
+		return;
+	}
+	await fullscreen.enter();
+	// orientation lock only works in native fullscreen, and isn't implemented at all on iOS
+	if (isMobile.value && document.fullscreenElement && screen.orientation?.lock) {
+		// force the device into landscape mode to get the user to rotate the device
+		// but still allow exiting fullscreen by rotating the device back to portrait
+		try {
+			await screen.orientation.lock("landscape");
+			screen.orientation.unlock();
+		} catch (e) {
+			console.warn("Failed to lock screen orientation", e);
 		}
 	}
 }

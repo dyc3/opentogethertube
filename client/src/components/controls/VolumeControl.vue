@@ -9,7 +9,7 @@
 		>
 			<Icon :icon="volumeIcon" class="size-5" />
 		</Button>
-		<div class="volume">
+		<div v-if="!compact" class="volume">
 			<Slider
 				class="min-h-8"
 				:model-value="[volume.volume.value]"
@@ -30,6 +30,11 @@ import { Slider } from "@/components/ui/slider";
 import { computed } from "vue";
 import { useVolume } from "../composables";
 import { mdiVolumeHigh, mdiVolumeMedium, mdiVolumeLow, mdiVolumeOff } from "@mdi/js";
+
+defineProps<{
+	/** Hides the slider. iOS ignores volume set from code anyway, so the mute button is enough. */
+	compact?: boolean;
+}>();
 
 const emit = defineEmits(["update:volume"]);
 

@@ -16,6 +16,51 @@
 				<!-- HACK: For some reason, safari really doesn't like typescript enums. As a result, we are forced to not use the enums, and use their literal values instead. -->
 				<!-- Main menu -->
 				<div v-if="currentMenu === 'main'" key="main" class="menu-content">
+					<!-- These replace the captions and playback speed buttons that are hidden in compact controls -->
+					<template v-if="compact">
+						<button
+							type="button"
+							class="menu-item"
+							:disabled="!canToggleCaptions"
+							@click="toggleCaptions()"
+						>
+							<Icon
+								:icon="
+									captions.isCaptionsEnabled.value
+										? mdiClosedCaption
+										: mdiClosedCaptionOutline
+								"
+								class="size-5 shrink-0"
+							/>
+							<div class="menu-item-content">
+								<span>{{ $t("room.show-captions") }}</span>
+								<span class="menu-item-value">
+									{{
+										captions.isCaptionsEnabled.value
+											? $t("room.toggle-on")
+											: $t("room.toggle-off")
+									}}
+								</span>
+							</div>
+						</button>
+
+						<button
+							type="button"
+							class="menu-item"
+							:disabled="!playbackRate.isPlaybackRateSupported.value"
+							@click="navigateToMenu('speed')"
+						>
+							<Icon :icon="mdiPlaySpeed" class="size-5 shrink-0" />
+							<div class="menu-item-content">
+								<span>{{ $t("room.playback-speed") }}</span>
+								<span class="menu-item-value">
+									{{ formatPlaybackRate(playbackRate.playbackRate.value) }}
+								</span>
+							</div>
+							<Icon :icon="mdiChevronRight" class="size-5 shrink-0" />
+						</button>
+					</template>
+
 					<button
 						type="button"
 						class="menu-item"
@@ -82,6 +127,29 @@
 					</button>
 				</div>
 
+				<!-- Playback speed submenu -->
+				<div v-else-if="currentMenu === 'speed'" key="speed" class="menu-content">
+					<button
+						type="button"
+						class="menu-item menu-header"
+						@click="navigateToMenu('main')"
+					>
+						<Icon :icon="mdiChevronLeft" class="size-5 shrink-0" />
+						<span>{{ $t("room.playback-speed") }}</span>
+					</button>
+
+					<button
+						v-for="rate in playbackRate.availablePlaybackRates.value"
+						:key="rate"
+						type="button"
+						class="menu-item font-mono"
+						:class="{ 'menu-item-active': rate === playbackRate.playbackRate.value }"
+						@click="selectPlaybackRate(rate)"
+					>
+						{{ formatPlaybackRate(rate) }}
+					</button>
+				</div>
+
 				<!-- Subtitle submenu -->
 				<div v-else-if="currentMenu === 'subtitle'" key="subtitle" class="menu-content">
 					<button
@@ -119,7 +187,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ref, computed } from "vue";
-import { useCaptions, useQualities } from "../composables";
+import { useCanToggleCaptions, useCaptions, usePlaybackRate, useQualities } from "../composables";
 import {
 	mdiCog,
 	mdiClosedCaptionOutline,
@@ -127,16 +195,27 @@ import {
 	mdiTune,
 	mdiChevronLeft,
 	mdiChevronRight,
+	mdiPlaySpeed,
 } from "@mdi/js";
-import { getFriendlyResolutionLabel } from "@/util/misc";
+import { formatPlaybackRate, getFriendlyResolutionLabel } from "@/util/misc";
 import type { VideoTrack, CaptionTrack } from "@/models/media-tracks";
+import { useConnection } from "@/plugins/connection";
+import { useRoomApi } from "@/util/roomapi";
+
+defineProps<{
+	/** Adds the controls that are hidden from the control bar when it's compact. */
+	compact?: boolean;
+}>();
 
 // Menu types - using literal string values instead of enum due to Safari compatibility issues
-const currentMenu = ref<"main" | "quality" | "subtitle">("main");
+const currentMenu = ref<"main" | "quality" | "subtitle" | "speed">("main");
 const isMenuOpen = ref<boolean>(false);
 
+const roomApi = useRoomApi(useConnection());
 const qualities = useQualities();
 const captions = useCaptions();
+const playbackRate = usePlaybackRate();
+const canToggleCaptions = useCanToggleCaptions();
 
 const isQualitySupported = computed(
 	() => qualities.isQualitySupported.value && qualities.videoTracks.value.length > 0,
@@ -226,6 +305,15 @@ function closeMenu(): void {
 
 function selectQuality(idx: number): void {
 	qualities.currentVideoTrack.value = idx;
+	closeMenu();
+}
+
+function toggleCaptions(): void {
+	captions.isCaptionsEnabled.value = !captions.isCaptionsEnabled.value;
+}
+
+function selectPlaybackRate(rate: number): void {
+	roomApi.setPlaybackRate(rate);
 	closeMenu();
 }
 
