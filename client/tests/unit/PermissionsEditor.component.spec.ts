@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Role } from "ott-common";
-import { Grants } from "ott-common/permissions";
+import { Grants, PERMISSIONS } from "ott-common/permissions";
 import PermissionsEditor from "@/components/PermissionsEditor.vue";
+import { i18n } from "@/i18n";
 import { mountComponent } from "./component-test-utils";
 
 function permissionCheckbox(permission: string, role: Role) {
@@ -13,6 +14,22 @@ function isChecked(element: Element) {
 }
 
 describe("PermissionsEditor component", () => {
+	it.each(PERMISSIONS.map(p => p.name))("has an English label for %s", name => {
+		expect(i18n.global.te(`permissions-editor.permissions.${name}`, "en")).toBe(true);
+	});
+
+	it("shows localized permission labels instead of permission names", () => {
+		const { wrapper } = mountComponent(PermissionsEditor, {
+			props: { modelValue: new Grants(), currentRole: 4 },
+		});
+
+		const labels = wrapper.findAll('th[scope="row"]').map(header => header.text());
+		expect(labels[0]).toBe("Play and pause");
+		expect(labels).toEqual(
+			PERMISSIONS.map(p => i18n.global.t(`permissions-editor.permissions.${p.name}`)),
+		);
+	});
+
 	it("renders grants correctly", async () => {
 		const grants = new Grants();
 		grants.setRoleGrants(Role.UnregisteredUser, (1 << 0) | (1 << 1));
