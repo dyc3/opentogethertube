@@ -27,7 +27,7 @@
 				<TableBody>
 					<TableRow v-for="item in permissions" :key="item.name">
 						<TableHead scope="row" class="font-mono text-xs whitespace-nowrap">
-							{{ item.name }}
+							{{ $t(`permissions-editor.permissions.${item.name}`) }}
 						</TableHead>
 						<TableCell v-for="r in 5" :key="r">
 							<Checkbox
