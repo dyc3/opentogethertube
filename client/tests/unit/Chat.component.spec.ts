@@ -49,6 +49,42 @@ describe("Chat component", () => {
 		expect(connection.sent).toEqual([expected]);
 	});
 
+	it("ignores Enter while an IME is composing a candidate", async () => {
+		const { wrapper, connection } = mountComponent(Chat);
+		await wrapper.get('[data-cy="chat-activate"]').trigger("click");
+		const input = wrapper.get('[data-cy="chat-input"]');
+		await input.setValue("nihao");
+		await input.trigger("compositionstart");
+		await input.trigger("keydown", { key: "Enter", isComposing: true });
+		expect(connection.sent).toEqual([]);
+		expect((input.element as HTMLInputElement).value).toBe("nihao");
+
+		await input.trigger("compositionend");
+		await input.trigger("keydown", { key: "Enter", isComposing: true });
+		expect(connection.sent).toEqual([]);
+
+		await input.trigger("keydown", { key: "Enter" });
+		expect(connection.sent).toEqual([
+			{
+				action: "req",
+				request: { type: RoomRequestType.ChatRequest, text: "nihao" },
+			},
+		]);
+	});
+
+	it("resets the composition state when the input loses focus", async () => {
+		const { wrapper, connection } = mountComponent(Chat);
+		await wrapper.get('[data-cy="chat-activate"]').trigger("click");
+		const input = wrapper.get('[data-cy="chat-input"]');
+		await input.setValue("nihao");
+		await input.trigger("compositionstart");
+		await input.trigger("blur");
+		await wrapper.get('[data-cy="chat-input"]').setValue("hello");
+		await wrapper.get('[data-cy="chat-input"]').trigger("keydown", { key: "Enter" });
+
+		expect(connection.sent).toHaveLength(1);
+	});
+
 	it("does not send empty or escaped messages", async () => {
 		const { wrapper, connection } = mountComponent(Chat);
 		await wrapper.get('[data-cy="chat-activate"]').trigger("click");
