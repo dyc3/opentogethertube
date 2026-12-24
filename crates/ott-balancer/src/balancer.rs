@@ -295,8 +295,7 @@ impl BalancerContext {
         self.rooms_to_monoliths
             .retain(|_, v| v.monolith_id() != monolith_id);
 
-        self.clients
-            .retain(|_, v| self.rooms_to_monoliths.contains_key(&v.room));
+        self.clients.retain(|_, v| v.monolith_id != monolith_id);
 
         set_connected_monolith_metrics(self.monoliths.len());
 
@@ -617,15 +616,9 @@ pub async fn leave_client(ctx: Arc<RwLock<BalancerContext>>, id: ClientId) -> an
             anyhow::bail!("client not found in context");
         };
         let room_name = removed.room.clone();
-        // If the room is no longer mapped, the monolith the client joined through still has to
-        // hear about the departure, otherwise it keeps counting the client as present.
-        let monolith_id = match ctx_write.rooms_to_monoliths.get(&removed.room) {
-            Some(locator) => locator.monolith_id(),
-            None => {
-                warn!("room not found in rooms_to_monoliths");
-                removed.monolith_id
-            }
-        };
+        // Tell the monolith the client joined through, not whichever one the room is mapped to now.
+        // The room can be unmapped or reassigned while the client is still connected.
+        let monolith_id = removed.monolith_id;
         let send_handle = if let Some(monolith) = ctx_write.monoliths.get_mut(&monolith_id) {
             monolith.remove_client(id);
             Some(monolith.send_handle())
@@ -1642,6 +1635,98 @@ mod test {
             monolith_outbound_rx.try_recv().is_ok(),
             "monolith was not told that the client left"
         );
+    }
+
+    async fn add_test_monolith(
+        ctx: &Arc<RwLock<BalancerContext>>,
+    ) -> (MonolithId, tokio::sync::mpsc::Receiver<SocketMessage>) {
+        let (outbound_tx, outbound_rx) = tokio::sync::mpsc::channel(100);
+        let (client_inbound_tx, _) = tokio::sync::mpsc::channel(100);
+        let id = uuid::Uuid::new_v4().into();
+        let monolith = BalancerMonolith::new(
+            NewMonolith {
+                id,
+                region: Default::default(),
+                config: ConnectionConfig {
+                    host: HostOrIp::Ip(Ipv4Addr::LOCALHOST.into()),
+                    port: 3002,
+                },
+                proxy_port: 3000,
+            },
+            Arc::new(outbound_tx),
+            client_inbound_tx,
+        );
+        ctx.write().await.add_monolith(monolith);
+        (id, outbound_rx)
+    }
+
+    async fn join_test_client(ctx: &Arc<RwLock<BalancerContext>>, room: &RoomName) -> ClientId {
+        let id = uuid::Uuid::new_v4().into();
+        let (client_link_tx, _client_link_rx) = tokio::sync::oneshot::channel();
+        join_client(
+            ctx,
+            NewClient {
+                id,
+                room: room.clone(),
+                edge_region: Default::default(),
+                token: "test".into(),
+            },
+            client_link_tx,
+        )
+        .await
+        .expect("failed to join client");
+        id
+    }
+
+    #[tokio::test]
+    async fn leave_client_notifies_joined_monolith_when_room_is_reassigned() {
+        BalancerConfig::init_default();
+        let ctx = Arc::new(RwLock::new(BalancerContext::new()));
+        let room_name = RoomName::from("test");
+        let (first_id, mut first_rx) = add_test_monolith(&ctx).await;
+        let client_id = join_test_client(&ctx, &room_name).await;
+        first_rx.try_recv().expect("expected B2MJoin");
+
+        let (second_id, mut second_rx) = add_test_monolith(&ctx).await;
+        {
+            let mut ctx_write = ctx.write().await;
+            ctx_write
+                .remove_room(&room_name, first_id)
+                .expect("failed to remove room");
+            ctx_write
+                .add_room(room_name.clone(), RoomLocator::new(second_id, 0))
+                .expect("failed to add room");
+        }
+
+        leave_client(ctx.clone(), client_id)
+            .await
+            .expect("failed to leave client");
+
+        assert!(
+            first_rx.try_recv().is_ok(),
+            "joined monolith was not told that the client left"
+        );
+        assert!(second_rx.try_recv().is_err(), "wrong monolith was told");
+    }
+
+    #[tokio::test]
+    async fn remove_monolith_keeps_unmapped_clients_of_other_monoliths() {
+        BalancerConfig::init_default();
+        let ctx = Arc::new(RwLock::new(BalancerContext::new()));
+        let room_name = RoomName::from("test");
+        let (first_id, _first_rx) = add_test_monolith(&ctx).await;
+        let client_id = join_test_client(&ctx, &room_name).await;
+
+        let (second_id, _second_rx) = add_test_monolith(&ctx).await;
+        let mut ctx_write = ctx.write().await;
+        ctx_write
+            .remove_room(&room_name, first_id)
+            .expect("failed to remove room");
+        ctx_write
+            .remove_monolith(second_id)
+            .expect("failed to remove monolith");
+
+        assert!(ctx_write.clients.contains_key(&client_id));
     }
 
     #[tokio::test]
