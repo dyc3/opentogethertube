@@ -231,8 +231,8 @@ async function createTempRoom() {
 	   flex column, so opt out of the default stretch) */
 	align-self: flex-start;
 	font-family: var(--font-display);
-	font-size: clamp(3.5rem, 11vw, 8rem);
-	line-height: 0.88;
+	font-size: var(--hero-size);
+	line-height: var(--hero-leading);
 	letter-spacing: 0.01em;
 	color: var(--primary);
 	text-shadow: var(--hero-text-glow);

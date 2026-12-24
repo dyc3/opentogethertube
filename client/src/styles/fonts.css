@@ -22,6 +22,23 @@
 		U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Bebas Neue has no Cyrillic glyphs, so Oswald fills in for them in the display
+   font stack. This is the 450 weight, declared as 400, because its strokes are the
+   closest match. The metric overrides match Bebas Neue's cap height (0.7em) and
+   vertical metrics so both fonts sit on the same line at the same size. */
+@font-face {
+	font-family: "Oswald";
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url("../assets/fonts/vendor/oswald-normal-450-cyrillic.woff2") format("woff2");
+	unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+	size-adjust: 86.4%;
+	ascent-override: 104.2%;
+	descent-override: 34.7%;
+	line-gap-override: 0%;
+}
+
 @font-face {
 	font-family: "Hanken Grotesk";
 	font-style: italic;

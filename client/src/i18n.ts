@@ -12,6 +12,19 @@ i18n.global.setLocaleMessage("en", messages);
 
 const loadedLanguages = ["en"]; // our default language that is preloaded
 
+/** Loads fonts that are too big to include in the main stylesheet for every language. */
+async function loadLanguageFonts(lang: string) {
+	if (!lang.toLowerCase().startsWith("zh")) {
+		return;
+	}
+	try {
+		await import("@/styles/fonts-zh.css");
+	} catch (e) {
+		// Not fatal, headings fall back to system fonts.
+		console.error("Failed to load Chinese fonts", e);
+	}
+}
+
 function setI18nLanguage(lang: string) {
 	if (i18n.mode === "legacy") {
 		i18n.global.locale = lang;
@@ -20,6 +33,8 @@ function setI18nLanguage(lang: string) {
 	}
 	axios.defaults.headers.common["Accept-Language"] = lang;
 	document.querySelector("html")?.setAttribute("lang", lang);
+	// Not awaited, so that the fonts don't hold up switching the language.
+	void loadLanguageFonts(lang);
 	return lang;
 }
 
