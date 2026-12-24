@@ -560,7 +560,7 @@ pub async fn join_client(
         room_broadcast_rx,
         client_outbound_unicast_rx,
     );
-    let client = BalancerClient::new(new_client, client_outbound_unicast_tx);
+    let client = BalancerClient::new(new_client, monolith_id, client_outbound_unicast_tx);
     match send_handle
         .send(B2MJoin {
             room: client.room.clone(),
@@ -617,11 +617,15 @@ pub async fn leave_client(ctx: Arc<RwLock<BalancerContext>>, id: ClientId) -> an
             anyhow::bail!("client not found in context");
         };
         let room_name = removed.room.clone();
-        let Some(locator) = ctx_write.rooms_to_monoliths.get(&removed.room) else {
-            warn!("room not found in rooms_to_monoliths");
-            return Ok(());
+        // If the room is no longer mapped, the monolith the client joined through still has to
+        // hear about the departure, otherwise it keeps counting the client as present.
+        let monolith_id = match ctx_write.rooms_to_monoliths.get(&removed.room) {
+            Some(locator) => locator.monolith_id(),
+            None => {
+                warn!("room not found in rooms_to_monoliths");
+                removed.monolith_id
+            }
         };
-        let monolith_id = locator.monolith_id();
         let send_handle = if let Some(monolith) = ctx_write.monoliths.get_mut(&monolith_id) {
             monolith.remove_client(id);
             Some(monolith.send_handle())
@@ -1034,6 +1038,7 @@ mod test {
                 edge_region: Default::default(),
                 token: "test".into(),
             },
+            monolith_id,
             client_unicast_tx,
         );
         ctx.add_monolith(monolith);
@@ -1112,6 +1117,7 @@ mod test {
                 edge_region: Default::default(),
                 token: "test".into(),
             },
+            monolith_id,
             client_unicast_tx,
         );
         ctx.add_monolith(monolith);
@@ -1584,6 +1590,61 @@ mod test {
     }
 
     #[tokio::test]
+    async fn leave_client_notifies_monolith_when_room_is_unmapped() {
+        BalancerConfig::init_default();
+        let ctx = Arc::new(RwLock::new(BalancerContext::new()));
+        let room_name = RoomName::from("test");
+        let (monolith_outbound_tx, mut monolith_outbound_rx) = tokio::sync::mpsc::channel(100);
+        let monolith_outbound_tx = Arc::new(monolith_outbound_tx);
+        let (client_inbound_tx, _client_inbound_rx) = tokio::sync::mpsc::channel(100);
+        let monolith_id = uuid::Uuid::new_v4().into();
+        let monolith = BalancerMonolith::new(
+            NewMonolith {
+                id: monolith_id,
+                region: Default::default(),
+                config: ConnectionConfig {
+                    host: HostOrIp::Ip(Ipv4Addr::LOCALHOST.into()),
+                    port: 3002,
+                },
+                proxy_port: 3000,
+            },
+            monolith_outbound_tx,
+            client_inbound_tx,
+        );
+        ctx.write().await.add_monolith(monolith);
+
+        let client_id = uuid::Uuid::new_v4().into();
+        let (client_link_tx, _client_link_rx) = tokio::sync::oneshot::channel();
+        join_client(
+            &ctx,
+            NewClient {
+                id: client_id,
+                room: room_name.clone(),
+                edge_region: Default::default(),
+                token: "test".into(),
+            },
+            client_link_tx,
+        )
+        .await
+        .expect("failed to join client");
+        monolith_outbound_rx.try_recv().expect("expected B2MJoin");
+
+        ctx.write()
+            .await
+            .remove_room(&room_name, monolith_id)
+            .expect("failed to remove room");
+
+        leave_client(ctx.clone(), client_id)
+            .await
+            .expect("failed to leave client");
+
+        assert!(
+            monolith_outbound_rx.try_recv().is_ok(),
+            "monolith was not told that the client left"
+        );
+    }
+
+    #[tokio::test]
     async fn join_client_does_not_hold_context_lock_while_waiting_for_monolith_send() {
         BalancerConfig::init_default();
         let ctx = Arc::new(RwLock::new(BalancerContext::new()));
@@ -1694,6 +1755,7 @@ mod test {
                         edge_region: Default::default(),
                         token: "test".into(),
                     },
+                    monolith_id,
                     client_tx.clone(),
                 ),
             );
