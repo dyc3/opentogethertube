@@ -20,7 +20,7 @@ The root JSON object describing the media must contain the following keys:
 * `title`: A non-empty string specifying the title of the content (max 100 characters).
 * `duration`: A non-negative, finite number specifying the duration, in seconds, of the content.
 * `live`: An optional boolean (default: `false`) indicating whether the content is live or pre-recorded. Currently, the only supported value is `false`.
-* `thumbnail`: An optional string specifying a valid URL for a thumbnail image of the content.
+* `thumbnail`: An optional string specifying a valid URL for a thumbnail image of the content. May be [relative](#relative-urls).
 * `sources`: A non-empty list of playable sources for the content. The format is described below.
 * `textTracks`: An optional list of text tracks for subtitles or closed captioning. The format is described below.
 
@@ -28,7 +28,7 @@ The root JSON object describing the media must contain the following keys:
 
 Each source entry in the `sources` array is a JSON object with the following keys:
 
-* `url`: A valid HTTPS URL that browsers can use to retrieve the content.
+* `url`: A valid HTTPS URL that browsers can use to retrieve the content. May be [relative](#relative-urls).
 * `contentType`: A string representing the MIME type of the content at `url`. Supported values are:
   * `video/mp4`
   * `video/x-matroska`
@@ -41,7 +41,7 @@ Each source entry in the `sources` array is a JSON object with the following key
 
 Each text track entry in the `textTracks` array is a JSON object with the following keys:
 
-* `url`: A valid HTTPS URL that browsers can use to retrieve the track.
+* `url`: A valid HTTPS URL that browsers can use to retrieve the track. May be [relative](#relative-urls).
 * `contentType`: A string representing the MIME type of the track. Supported values are:
   * `text/vtt` (WebVTT)
   * `text/x-ssa` (SubStation Alpha/Advanced SubStation Alpha, i.e. `.ssa`/`.ass`)
@@ -51,6 +51,20 @@ Each text track entry in the `textTracks` array is a JSON object with the follow
 
 **Important note regarding text tracks and CORS:**
 Browsers block requests for text tracks hosted on different domains than the current page by default. To make text tracks work cross-origin, your host needs to serve the VTT/ASS file with the `Access-Control-Allow-Origin` HTTP header.
+
+### Relative URLs
+
+`thumbnail` and the `url` of sources and text tracks can be relative. They are resolved against the URL of the manifest itself. For a manifest at `https://example.com/shows/one/manifest.json`:
+
+| Value in manifest | Resolved URL |
+| --- | --- |
+| `video.mp4` or `./video.mp4` | `https://example.com/shows/one/video.mp4` |
+| `../video.mp4` | `https://example.com/shows/video.mp4` |
+| `/media/video.mp4` | `https://example.com/media/video.mp4` |
+
+Query string parameters on the manifest URL (such as access tokens) are not carried over to resolved URLs.
+
+Absolute URLs must include the scheme: `example.com/video.mp4` is treated as a relative path, not as a link to `example.com`.
 
 ## Example
 

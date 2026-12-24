@@ -16,6 +16,7 @@ import {
 import { getLogger } from "../logger.js";
 import type { Video } from "ott-common/models/video.js";
 import { conf } from "../ott-config.js";
+import { resolveManifestUrls } from "ott-common/custom-media.js";
 import { CustomMediaManifestSchema } from "ott-common/models/zod-schemas.js";
 
 const log = getLogger("direct");
@@ -125,7 +126,7 @@ export default class DirectVideoAdapter extends ServiceAdapter {
 			log.error(`Error fetching manifest at ${link}:`, e);
 			throw new MissingMetadataException();
 		}
-		const manifest = CustomMediaManifestSchema.parse(json);
+		const manifest = resolveManifestUrls(CustomMediaManifestSchema.parse(json), link);
 		return {
 			service: this.serviceId,
 			id: link,
