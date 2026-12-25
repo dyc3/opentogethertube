@@ -17,7 +17,7 @@ describe("Room settings", () => {
 				resp =>
 					resp.url().includes(`/api/room/${room}`) && resp.request().method() === "GET",
 			);
-			await page.getByText("Settings").click();
+			await page.getByRole("tab", { name: "Settings" }).click();
 			await getRoom;
 			await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
 			await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
