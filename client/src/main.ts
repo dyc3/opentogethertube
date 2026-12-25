@@ -1,11 +1,12 @@
+import "./gt";
 import { createApp } from "vue";
+import { createGT } from "gt-vue";
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import "./styles/fonts.css";
 import "./styles/theme.css";
 import App from "./App.vue";
 import { store, key } from "./store";
 import { router } from "./router";
-import { i18n } from "./i18n";
 import { OttRoomConnectionPlugin } from "./plugins/connection";
 import { OttSfxPlugin } from "./plugins/sfx";
 
@@ -20,7 +21,7 @@ createApp(App)
 	.use(store, key)
 	.use(router)
 	.use(VueQueryPlugin, { queryClient })
-	.use(i18n)
+	.use(createGT({ locale: store.state.settings.locale }))
 	.use(OttRoomConnectionPlugin)
 	.use(OttSfxPlugin)
 	.mount("#app");

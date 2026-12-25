@@ -9,7 +9,9 @@
 				<Textarea
 					rows="1"
 					class="search-input pl-10 font-mono"
-					:placeholder="$t('add-preview.placeholder')"
+					:placeholder="
+						t`Type to search YouTube or enter a Video URL to add to the queue`
+					"
 					v-model="inputAddPreview"
 					@keydown="onInputAddPreviewKeyDown"
 					@focus="onFocusHighlightText"
@@ -22,11 +24,11 @@
 			</div>
 			<div v-if="showAdapterSelector" class="adapter-select">
 				<span class="label-mono mb-1 block text-muted-foreground">
-					{{ $t("add-preview.adapter-selector.label") }}
+					<T>Force adapter</T>
 				</span>
 				<Select v-model="selectedAdapter" data-cy="adapter-selector">
 					<SelectTrigger class="w-full">
-						<SelectValue :placeholder="$t('add-preview.adapter-selector.auto')" />
+						<SelectValue :placeholder="t`Auto-detect`" />
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem
@@ -73,7 +75,7 @@
 			>
 				<Spinner v-if="isLoadingAddAll" class="size-4" />
 				<Icon v-else :icon="mdiPlus" class="size-4" />
-				{{ $t("add-preview.add-all") }}
+				<T>Add All</T>
 			</Button>
 		</div>
 
@@ -91,11 +93,14 @@
 				class="flex flex-col items-center gap-3 text-center"
 			>
 				<span class="text-muted-foreground">
-					{{ $t("add-preview.search-for", { search: inputAddPreview }) }}
+					<T
+						>Search YouTube for "<Var name="search">{{ inputAddPreview }}</Var
+						>" by pressing enter, or by clicking search.</T
+					>
 				</span>
 				<Button @click="requestAddPreviewExplicit" data-cy="add-preview-manual-search">
 					<Icon :icon="mdiMagnify" class="size-4" />
-					{{ $t("common.search") }}
+					<T>Search</T>
 				</Button>
 			</div>
 			<div v-else-if="inputAddPreview.length === 0" class="flex justify-center">
@@ -108,7 +113,7 @@
 				is-preview
 				style="margin-bottom: 20px"
 			/>
-			<h4 class="label-mono text-signal">{{ $t("add-preview.playlist") }}</h4>
+			<h4 class="label-mono text-signal"><T>Playlist</T></h4>
 		</div>
 		<VideoQueueItem
 			v-for="(itemdata, index) in videos"
@@ -122,20 +127,15 @@
 <script lang="ts" setup>
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+import { SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Select from "@/components/ui/select/Select.vue";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { mdiMagnify, mdiPlus } from "@mdi/js";
 import { ref, computed, watch, type Ref } from "vue";
 import { useRoute } from "vue-router";
 import { useStore } from "@/store";
-import { useI18n } from "vue-i18n";
+import { T, Var, useGT } from "gt-vue";
 import { API } from "@/common-http";
 import _ from "lodash";
 import VideoQueueItem from "@/components/VideoQueueItem.vue";
@@ -148,7 +148,7 @@ import AddPreviewHelper from "./AddPreviewHelper.vue";
 import { ALL_VIDEO_SERVICES } from "ott-common/constants";
 
 const store = useStore();
-const { t } = useI18n();
+const t = useGT();
 const route = useRoute();
 
 const videos: Ref<Video[]> = ref([]);
@@ -280,7 +280,7 @@ const showAdapterSelector = computed(() => {
 });
 const adapterOptions = computed(() => {
 	return [
-		{ text: t("add-preview.adapter-selector.auto"), value: null },
+		{ text: t`Auto-detect`, value: null },
 		...ALL_VIDEO_SERVICES.map(service => ({
 			text: service,
 			value: service,
@@ -306,7 +306,7 @@ async function requestAddPreview() {
 		}
 	} catch (err) {
 		hasAddPreviewFailed.value = true;
-		videosLoadFailureText.value = t("add-preview.messages.unknown-error");
+		videosLoadFailureText.value = t`An unknown error occurred when getting add preview. Try again later.`;
 		console.error("Failed to get add preview", err);
 		let unknownFail = true;
 		if (axios.isAxiosError(err) && err.response) {
@@ -328,16 +328,16 @@ async function requestAddPreview() {
 				}
 			} else if (err.response.status === 429) {
 				unknownFail = false;
-				videosLoadFailureText.value = t("common.errors.rate-limited", {
-					duration: err.response.headers["Retry-After"],
-				});
+				videosLoadFailureText.value = t`Rate limit exceeded. Please try again in ${{
+					duration: err.response.headers["retry-after"],
+				}} seconds.`;
 			}
 		}
 
 		if (unknownFail) {
 			toast.add({
 				style: ToastStyle.Error,
-				content: t("add-preview.messages.failed-to-get-add-preview"),
+				content: t`Failed to get add preview. This is probably a bug, check console for details.`,
 				duration: 6000,
 			});
 		}
@@ -367,9 +367,7 @@ async function addAllToQueue() {
 		}
 		toast.add({
 			style: ToastStyle.Error,
-			content: t("add-preview.messages.failed-to-all-videos", {
-				message: message,
-			}),
+			content: t`Failed to all videos: ${{ message }}`,
 			duration: 4000,
 		});
 	}

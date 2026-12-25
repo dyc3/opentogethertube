@@ -2,7 +2,7 @@
    font that pairs with Bebas Neue. The files are the slices served by Google Fonts,
    so the browser only downloads the ones it needs for the characters on the page.
 
-   This stylesheet is big, so i18n.ts only loads it when the UI is in Chinese.
+   This stylesheet is big, so gt.ts only loads it when the UI is in Chinese.
    Ranges are limited to Chinese characters and punctuation, so that the font doesn't
    take over symbols and emoji. */
 @font-face {

@@ -3,19 +3,15 @@
 		<Card>
 			<form @submit.prevent="submitPasswordReset">
 				<CardHeader>
-					<span class="label-mono text-signal">{{
-						$t("login-form.change-password.eyebrow")
-					}}</span>
+					<span class="label-mono text-signal"><T>Reset</T></span>
 					<CardTitle class="text-2xl tracking-wide">
-						{{ $t("login-form.change-password.title") }}
+						<T>Change Password</T>
 					</CardTitle>
 				</CardHeader>
 				<CardContent>
 					<FieldGroup>
 						<Field :data-invalid="showPasswordError || undefined">
-							<FieldLabel for="pwr-password">{{
-								$t("login-form.password")
-							}}</FieldLabel>
+							<FieldLabel for="pwr-password"><T>Password</T></FieldLabel>
 							<Input
 								id="pwr-password"
 								v-model="password"
@@ -27,7 +23,7 @@
 						</Field>
 						<Field :data-invalid="showConfirmError || undefined">
 							<FieldLabel for="pwr-confirm">
-								{{ $t("login-form.retype-password") }}
+								<T>Retype Password</T>
 							</FieldLabel>
 							<Input
 								id="pwr-confirm"
@@ -43,7 +39,7 @@
 				<CardFooter>
 					<Button type="submit" class="w-full" :disabled="isLoading">
 						<Spinner v-if="isLoading" class="size-4" />
-						{{ $t("common.save") }}
+						<T>Save</T>
 					</Button>
 				</CardFooter>
 			</form>
@@ -59,16 +55,18 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { computed, onMounted, reactive, ref } from "vue";
 import { API } from "@/common-http";
+import { apiErrorMessages } from "@/messages";
 import { useRoute, useRouter } from "vue-router";
 import type { OttResponseBody } from "ott-common/models/rest-api";
-import { useI18n } from "vue-i18n";
+import { T, useGT, useMessages } from "gt-vue";
 import { useStore } from "@/store";
 import toast from "@/util/toast";
 import { ToastStyle } from "@/models/toast";
 
 const router = useRouter();
 const route = useRoute();
-const i18n = useI18n();
+const t = useGT();
+const m = useMessages();
 const store = useStore();
 
 const verifyKey = ref(route.query.verifyKey);
@@ -79,13 +77,13 @@ const touched = reactive({ password: false, confirm: false });
 const errors = computed(() => {
 	let pw = "";
 	if (!password.value) {
-		pw = i18n.t("login-form.rules.password-required");
+		pw = t`Password is required`;
 	}
 	let confirm = "";
 	if (!passwordConfirm.value) {
-		confirm = i18n.t("login-form.rules.password-required");
+		confirm = t`Password is required`;
 	} else if (passwordConfirm.value !== password.value) {
-		confirm = i18n.t("login-form.rules.passwords-match");
+		confirm = t`Passwords must match`;
 	}
 	return { password: pw, confirm };
 });
@@ -118,7 +116,7 @@ async function submitPasswordReset() {
 		if (resp.data.success) {
 			toast.add({
 				style: ToastStyle.Success,
-				content: i18n.t("login-form.change-password.success"),
+				content: t`Password change successful.`,
 				duration: 4000,
 			});
 			const resp = await API.get("/user");
@@ -133,12 +131,10 @@ async function submitPasswordReset() {
 		}
 	} catch (error) {
 		console.error(error);
-		const msg = error.response?.data?.name
-			? i18n.t(`errors.${error.response.data.name}`)
-			: i18n.t("login-form.change-password.failed");
+		const apiError = apiErrorMessages[error.response?.data?.name];
 		toast.add({
 			style: ToastStyle.Error,
-			content: msg,
+			content: apiError ? m(apiError) : t`Unable to reset password.`,
 			duration: 4000,
 		});
 	} finally {

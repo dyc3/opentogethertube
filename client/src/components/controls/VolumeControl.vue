@@ -4,7 +4,7 @@
 			variant="ghost"
 			size="icon"
 			class="media-control"
-			:aria-label="$t('room.mute-volume')"
+			:aria-label="t`Mute`"
 			@click="toggleMute"
 		>
 			<Icon :icon="volumeIcon" class="size-5" />
@@ -30,6 +30,9 @@ import { Slider } from "@/components/ui/slider";
 import { computed } from "vue";
 import { useVolume } from "../composables";
 import { mdiVolumeHigh, mdiVolumeMedium, mdiVolumeLow, mdiVolumeOff } from "@mdi/js";
+import { useGT } from "gt-vue";
+
+const t = useGT();
 
 defineProps<{
 	/** Hides the slider, which moves into the player settings menu. */

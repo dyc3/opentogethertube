@@ -8,6 +8,7 @@ import { DialogClose, DialogContent, DialogPortal, useForwardPropsEmits } from "
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import DialogOverlay from "./DialogOverlay.vue";
+import { T } from "gt-vue";
 
 defineOptions({
 	inheritAttrs: false,
@@ -46,7 +47,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 			<DialogClose v-if="showCloseButton" data-slot="dialog-close" as-child>
 				<Button variant="ghost" class="absolute top-2 right-2" size="icon-sm">
 					<XIcon />
-					<span class="sr-only">{{ $t("common.close") }}</span>
+					<span class="sr-only"><T>Close</T></span>
 				</Button>
 			</DialogClose>
 		</DialogContent>

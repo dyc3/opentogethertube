@@ -432,7 +432,7 @@ html:lang(ru) {
 	--hero-size: clamp(min(3.5rem, 13vw), 11vw, 8rem);
 }
 
-/* Simplified Chinese. Headings use WDXL Lubrifont SC, which i18n.ts loads on demand.
+/* Simplified Chinese. Headings use WDXL Lubrifont SC, which gt.ts loads on demand.
    For everything else, name good system fonts instead of leaving the choice to the
    browser, since our fonts have no Chinese glyphs. Latin text keeps our own fonts.
    Traditional Chinese, Japanese and Korean each need their own font list. */

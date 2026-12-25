@@ -6,12 +6,17 @@
 				class="flex items-center gap-2 bg-warning p-1.5 text-background"
 			>
 				<Spinner class="size-4" />
-				<span>{{ $t("player.buffer-warn.spans", { ranges: renderedSpans }) }}</span>
+				<span
+					><T
+						>You haven't buffered enough of the video yet. Current time ranges buffered:
+						<Var name="ranges">{{ renderedSpans }}</Var></T
+					></span
+				>
 				<div class="flex-1"></div>
 				<Button
 					variant="ghost"
 					size="icon-sm"
-					:aria-label="$t('common.close')"
+					:aria-label="t`Close`"
 					@click="showBufferWarning = false"
 				>
 					<Icon :icon="mdiClose" class="size-4" />
@@ -22,18 +27,10 @@
 			<div class="playback-error-text">
 				<h1 class="flex items-center gap-4 text-6xl">
 					<Icon :icon="mdiAlertCircle" class="size-14" />
-					{{
-						$t(`player.playback-error-title.${currentPlaybackError?.type ?? "unknown"}`)
-					}}
+					<T>Playback Error</T>
 				</h1>
 				<div>
-					{{
-						$t(
-							`player.playback-error-message.${
-								currentPlaybackError?.type ?? "unknown"
-							}`,
-						)
-					}}
+					<T>Failed to load video.</T>
 				</div>
 				<div v-if="currentPlaybackError?.message">
 					{{ currentPlaybackError?.message }}
@@ -141,8 +138,8 @@
 				@ready="onReady"
 			/>
 			<div v-else class="no-video rounded-md border">
-				<h1 class="text-6xl">{{ $t("video.no-video") }}</h1>
-				<span>{{ $t("video.no-video-text") }}</span>
+				<h1 class="text-6xl"><T>No video is playing.</T></h1>
+				<span><T>Click "Add" below to add a video.</T></span>
 			</div>
 			<template #fallback>
 				<div class="no-video">
@@ -186,6 +183,9 @@ import {
 	useQualities,
 	useVolume,
 } from "../composables";
+import { T, Var, useGT } from "gt-vue";
+
+const t = useGT();
 
 const props = defineProps({
 	source: {

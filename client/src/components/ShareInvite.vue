@@ -2,11 +2,13 @@
 	<Card>
 		<CardHeader>
 			<CardTitle>
-				{{ $t("share-invite.title") }}
+				<T>Share Invite</T>
 			</CardTitle>
 		</CardHeader>
 		<CardContent class="flex flex-col gap-3">
-			<p class="text-sm text-muted-foreground">{{ $t("share-invite.text") }}</p>
+			<p class="text-sm text-muted-foreground">
+				<T>Copy this link and share it with your friends!</T>
+			</p>
 			<Field>
 				<div class="flex items-center gap-2">
 					<Input
@@ -22,14 +24,14 @@
 						variant="signal"
 						size="icon"
 						type="button"
-						:aria-label="$t('share-invite.title')"
+						:aria-label="t`Share Invite`"
 						@click="copyInviteLink"
 					>
 						<Icon :icon="mdiClipboardOutline" class="size-5" />
 					</Button>
 				</div>
 				<FieldDescription v-if="copySuccess" class="text-success">
-					{{ $t("share-invite.copied") }}
+					<T>Copied!</T>
 				</FieldDescription>
 			</Field>
 		</CardContent>
@@ -46,6 +48,9 @@ import { mdiClipboardOutline } from "@mdi/js";
 import { ref, computed } from "vue";
 import { useStore } from "@/store";
 import { useCopyFromTextbox } from "./composables";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 function buildInviteLink(
 	currentLocation: string,

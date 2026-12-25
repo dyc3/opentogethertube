@@ -4,7 +4,7 @@
 			<div class="vote-skip-row">
 				<Icon :icon="mdiSkipNext" class="size-4 text-signal" />
 				<span class="vote-skip-text">
-					{{ $t("vote-skip.remaining", { count: votesRemaining }) }}
+					<T><Num name="count" :value="votesRemaining" /> more votes to skip</T>
 				</span>
 			</div>
 			<Progress :model-value="progress" class="vote-skip-progress" />
@@ -19,6 +19,7 @@ import { mdiSkipNext } from "@mdi/js";
 import { computed } from "vue";
 import { useStore } from "@/store";
 import { voteSkipThreshold, countEligibleVoters } from "ott-common/voteskip";
+import { Num, T } from "gt-vue";
 
 const store = useStore();
 

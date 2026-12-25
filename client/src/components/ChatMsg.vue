@@ -17,7 +17,7 @@
 
 <script lang="ts" setup>
 import { computed } from "vue";
-import { useI18n } from "vue-i18n";
+import { useLocale } from "gt-vue";
 import ProcessedText from "@/components/ProcessedText.vue";
 import type { ChatMessage } from "ott-common";
 
@@ -26,7 +26,7 @@ const props = defineProps<{
 	recent?: boolean;
 }>();
 
-const { locale } = useI18n();
+const locale = useLocale();
 
 const isoTime = computed(() => new Date(props.msg.sentAt).toISOString());
 const shortTime = computed(() =>

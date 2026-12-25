@@ -6,24 +6,26 @@
 
 		<template v-else-if="account">
 			<div class="mb-8">
-				<PageHeader :eyebrow="$t('account.eyebrow')" :title="$t('account.title')" />
-				<p class="mt-3 text-muted-foreground">{{ $t("account.description") }}</p>
+				<PageHeader :eyebrow="t`Manage`" :title="t`Account`" />
+				<p class="mt-3 text-muted-foreground">
+					<T>Manage the email and password associated with your account.</T>
+				</p>
 			</div>
 
 			<div class="flex flex-col gap-6">
 				<Card>
 					<CardHeader>
-						<CardTitle>{{ $t("account.details") }}</CardTitle>
+						<CardTitle><T>Account Details</T></CardTitle>
 					</CardHeader>
 					<CardContent>
 						<div class="flex justify-between gap-4 py-1.5">
-							<strong class="text-foreground">{{ $t("account.username") }}</strong>
+							<strong class="text-foreground"><T>Username</T></strong>
 							<span class="text-muted-foreground">{{ account.username }}</span>
 						</div>
 						<div class="flex justify-between gap-4 py-1.5">
-							<strong class="text-foreground">{{ $t("account.email") }}</strong>
+							<strong class="text-foreground"><T>Email</T></strong>
 							<span class="text-muted-foreground">
-								{{ account.email ?? $t("account.no-email") }}
+								{{ account.email ?? t`No email added yet.` }}
 							</span>
 						</div>
 					</CardContent>
@@ -31,24 +33,20 @@
 
 				<Card>
 					<CardHeader>
-						<CardTitle>{{ $t("account.social") }}</CardTitle>
+						<CardTitle><T>Social Accounts</T></CardTitle>
 					</CardHeader>
 					<CardContent>
 						<div class="flex justify-between gap-4 py-1.5">
-							<strong class="text-foreground">{{ $t("account.discord") }}</strong>
+							<strong class="text-foreground"><T>Discord</T></strong>
 							<span class="text-muted-foreground">
-								{{
-									account.discordLinked
-										? $t("account.linked")
-										: $t("account.not-linked")
-								}}
+								{{ account.discordLinked ? t`Linked` : t`Not linked` }}
 							</span>
 						</div>
 						<p
 							v-if="account.discordLinked && !account.hasPassword"
 							class="mt-2 text-sm text-muted-foreground"
 						>
-							{{ $t("account.discord-unlink-requires-password") }}
+							<T>A password is required before you can unlink Discord.</T>
 						</p>
 					</CardContent>
 					<CardFooter>
@@ -57,7 +55,7 @@
 							data-cy="account-link-discord"
 							@click="goLoginDiscord"
 						>
-							{{ $t("account.link-discord") }}
+							<T>Link Discord</T>
 						</Button>
 						<Button
 							v-else
@@ -67,7 +65,7 @@
 							@click="unlinkDiscord"
 						>
 							<Spinner v-if="isSavingDiscord" class="size-4" />
-							{{ $t("account.unlink-discord") }}
+							<T>Unlink Discord</T>
 						</Button>
 					</CardFooter>
 				</Card>
@@ -79,9 +77,7 @@
 					<form @submit.prevent="saveEmail">
 						<CardContent>
 							<Field :data-invalid="showEmailError || undefined">
-								<FieldLabel for="account-email">{{
-									$t("account.email")
-								}}</FieldLabel>
+								<FieldLabel for="account-email"><T>Email</T></FieldLabel>
 								<Input
 									id="account-email"
 									v-model="email"
@@ -118,7 +114,7 @@
 									:data-invalid="showCurrentPasswordError || undefined"
 								>
 									<FieldLabel for="account-current-password">
-										{{ $t("account.current-password") }}
+										<T>Current Password</T>
 									</FieldLabel>
 									<Input
 										id="account-current-password"
@@ -135,7 +131,7 @@
 								</Field>
 								<Field :data-invalid="showNewPasswordError || undefined">
 									<FieldLabel for="account-new-password">
-										{{ $t("login-form.password") }}
+										<T>Password</T>
 									</FieldLabel>
 									<Input
 										id="account-new-password"
@@ -152,7 +148,7 @@
 								</Field>
 								<Field :data-invalid="showConfirmError || undefined">
 									<FieldLabel for="account-new-password-confirm">
-										{{ $t("login-form.retype-password") }}
+										<T>Retype Password</T>
 									</FieldLabel>
 									<Input
 										id="account-new-password-confirm"
@@ -197,7 +193,7 @@ import { AxiosError } from "axios";
 import type { OttApiResponseAccount, OttResponseBody } from "ott-common/models/rest-api";
 import isEmail from "validator/es/lib/isEmail";
 import { computed, reactive, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { T, useGT } from "gt-vue";
 import { useRouter } from "vue-router";
 import { API } from "@/common-http";
 import { ToastStyle } from "@/models/toast";
@@ -206,7 +202,7 @@ import { goLoginDiscord } from "@/util/discord";
 import toast from "@/util/toast";
 import PageHeader from "@/components/PageHeader.vue";
 
-const { t } = useI18n();
+const t = useGT();
 const router = useRouter();
 const store = useStore();
 const queryClient = useQueryClient();
@@ -225,31 +221,31 @@ const touched = reactive({
 
 const emailError = computed(() => {
 	if (!email.value) {
-		return t("login-form.rules.email-required");
+		return t`Email is required`;
 	}
 	if (!isEmail(email.value)) {
-		return t("login-form.rules.valid-email");
+		return t`Must be a valid email`;
 	}
 	return "";
 });
 const currentPasswordError = computed(() =>
-	!currentPassword.value ? t("account.current-password-required") : "",
+	!currentPassword.value ? t`Current password is required` : "",
 );
 const newPasswordError = computed(() => {
 	if (!newPassword.value) {
-		return t("login-form.rules.password-required");
+		return t`Password is required`;
 	}
 	if (newPassword.value.length < 10 && !(import.meta.env.DEV && newPassword.value === "1")) {
-		return t("login-form.rules.password-length");
+		return t`Password must be at least 10 characters long`;
 	}
 	return "";
 });
 const confirmError = computed(() => {
 	if (!newPasswordConfirm.value) {
-		return t("login-form.rules.retype-password");
+		return t`Please retype your password`;
 	}
 	if (newPasswordConfirm.value !== newPassword.value) {
-		return t("login-form.rules.passwords-match");
+		return t`Passwords must match`;
 	}
 	return "";
 });
@@ -271,17 +267,13 @@ const showCurrentPasswordError = computed(
 const showNewPasswordError = computed(() => touched.newPassword && !!newPasswordError.value);
 const showConfirmError = computed(() => touched.confirm && !!confirmError.value);
 
-const emailFormTitle = computed(() =>
-	account.value?.email ? t("account.change-email") : t("account.add-email"),
-);
-const emailSubmitText = computed(() =>
-	account.value?.email ? t("account.save-email") : t("account.add-email"),
-);
+const emailFormTitle = computed(() => (account.value?.email ? t`Change Email` : t`Add Email`));
+const emailSubmitText = computed(() => (account.value?.email ? t`Save Email` : t`Add Email`));
 const passwordFormTitle = computed(() =>
-	account.value?.hasPassword ? t("account.change-password") : t("account.add-password"),
+	account.value?.hasPassword ? t`Change Password` : t`Add Password`,
 );
 const passwordSubmitText = computed(() =>
-	account.value?.hasPassword ? t("account.save-password") : t("account.add-password"),
+	account.value?.hasPassword ? t`Save Password` : t`Add Password`,
 );
 
 type OttApiErrorPayload = {
@@ -346,7 +338,7 @@ watch(
 		}
 		toast.add({
 			style: ToastStyle.Error,
-			content: t("account.load-failed"),
+			content: t`Unable to load account.`,
 			duration: 4000,
 		});
 	},
@@ -365,7 +357,7 @@ const saveEmailMutation = useMutation({
 	onSuccess: async () => {
 		toast.add({
 			style: ToastStyle.Success,
-			content: t("account.email-saved"),
+			content: t`Email updated.`,
 			duration: 4000,
 		});
 		await queryClient.invalidateQueries({ queryKey: ["account"] });
@@ -373,7 +365,7 @@ const saveEmailMutation = useMutation({
 	onError: err => {
 		toast.add({
 			style: ToastStyle.Error,
-			content: getErrorMessage(err) ?? t("account.save-failed"),
+			content: getErrorMessage(err) ?? t`Unable to save account changes.`,
 			duration: 4000,
 		});
 	},
@@ -393,7 +385,7 @@ const savePasswordMutation = useMutation({
 	onSuccess: async () => {
 		toast.add({
 			style: ToastStyle.Success,
-			content: t("account.password-saved"),
+			content: t`Password updated.`,
 			duration: 4000,
 		});
 		newPassword.value = "";
@@ -404,7 +396,7 @@ const savePasswordMutation = useMutation({
 	onError: err => {
 		toast.add({
 			style: ToastStyle.Error,
-			content: getErrorMessage(err) ?? t("account.save-failed"),
+			content: getErrorMessage(err) ?? t`Unable to save account changes.`,
 			duration: 4000,
 		});
 	},
@@ -421,7 +413,7 @@ const unlinkDiscordMutation = useMutation({
 	onSuccess: async () => {
 		toast.add({
 			style: ToastStyle.Success,
-			content: t("account.discord-unlinked"),
+			content: t`Discord unlinked.`,
 			duration: 4000,
 		});
 		await queryClient.invalidateQueries({ queryKey: ["account"] });
@@ -429,7 +421,7 @@ const unlinkDiscordMutation = useMutation({
 	onError: err => {
 		toast.add({
 			style: ToastStyle.Error,
-			content: getErrorMessage(err) ?? t("account.save-failed"),
+			content: getErrorMessage(err) ?? t`Unable to save account changes.`,
 			duration: 4000,
 		});
 	},

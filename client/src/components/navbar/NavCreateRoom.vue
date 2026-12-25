@@ -8,10 +8,10 @@
 		<Icon :icon="mdiFlashOutline" class="mt-0.5 size-5 shrink-0 text-primary" />
 		<span class="flex flex-col gap-0.5 text-left">
 			<span class="font-mono text-sm font-bold tracking-wide uppercase">
-				{{ $t("nav.create.temp") }}
+				<T>Create Temporary Room</T>
 			</span>
 			<span class="text-xs text-muted-foreground normal-case">
-				{{ $t("nav.create.temp-desc") }}
+				<T>Start watching videos with your friends ASAP.</T>
 			</span>
 		</span>
 	</component>
@@ -24,10 +24,10 @@
 		<Icon :icon="mdiPlusBox" class="mt-0.5 size-5 shrink-0 text-signal" />
 		<span class="flex flex-col gap-0.5 text-left">
 			<span class="font-mono text-sm font-bold tracking-wide uppercase">
-				{{ $t("nav.create.perm") }}
+				<T>Create Permanent Room</T>
 			</span>
 			<span class="text-xs text-muted-foreground normal-case">
-				{{ $t("nav.create.perm-desc") }}
+				<T>Perfect for frequent visitors.</T>
 			</span>
 		</span>
 	</component>
@@ -37,6 +37,7 @@
 import { Icon } from "@/components/ui/icon";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { mdiPlusBox, mdiFlashOutline } from "@mdi/js";
+import { T } from "gt-vue";
 
 defineProps<{
 	asMenuItems?: boolean;

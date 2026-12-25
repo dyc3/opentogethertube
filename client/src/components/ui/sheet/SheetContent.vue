@@ -8,6 +8,7 @@ import { DialogClose, DialogContent, DialogPortal, useForwardPropsEmits } from "
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import SheetOverlay from "./SheetOverlay.vue";
+import { T } from "gt-vue";
 
 interface SheetContentProps extends DialogContentProps {
 	class?: HTMLAttributes["class"];
@@ -49,7 +50,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 			<DialogClose v-if="showCloseButton" data-slot="sheet-close" as-child>
 				<Button variant="ghost" class="absolute top-3 right-3" size="icon-sm">
 					<XIcon />
-					<span class="sr-only">{{ $t("common.close") }}</span>
+					<span class="sr-only"><T>Close</T></span>
 				</Button>
 			</DialogClose>
 		</DialogContent>

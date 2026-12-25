@@ -5,7 +5,7 @@
 				variant="ghost"
 				size="icon"
 				class="media-control"
-				:aria-label="$t('room.player-settings')"
+				:aria-label="t`Player settings`"
 			>
 				<Icon :icon="mdiCog" class="size-5" />
 			</Button>
@@ -24,10 +24,10 @@
 					<template v-if="compact">
 						<div class="menu-item cursor-default" data-cy="settings-volume">
 							<Icon :icon="mdiVolumeHigh" class="size-5 shrink-0" />
-							<span class="font-medium">{{ $t("room.volume") }}</span>
+							<span class="font-medium"><T>Volume</T></span>
 							<Slider
 								class="ml-4 min-h-8 flex-1"
-								:aria-label="$t('room.volume')"
+								:aria-label="t`Volume`"
 								:model-value="[volume.volume.value]"
 								:min="0"
 								:max="100"
@@ -51,13 +51,9 @@
 								class="size-5 shrink-0"
 							/>
 							<div class="menu-item-content">
-								<span>{{ $t("room.show-captions") }}</span>
+								<span><T>Show captions</T></span>
 								<span class="menu-item-value">
-									{{
-										captions.isCaptionsEnabled.value
-											? $t("room.toggle-on")
-											: $t("room.toggle-off")
-									}}
+									{{ captions.isCaptionsEnabled.value ? t`On` : t`Off` }}
 								</span>
 							</div>
 						</button>
@@ -70,7 +66,7 @@
 						>
 							<Icon :icon="mdiPlaySpeed" class="size-5 shrink-0" />
 							<div class="menu-item-content">
-								<span>{{ $t("room.playback-speed") }}</span>
+								<span><T>Playback speed</T></span>
 								<span class="menu-item-value">
 									{{ formatPlaybackRate(playbackRate.playbackRate.value) }}
 								</span>
@@ -87,7 +83,7 @@
 					>
 						<Icon :icon="mdiClosedCaptionOutline" class="size-5 shrink-0" />
 						<div class="menu-item-content">
-							<span>{{ $t("room.subtitles") }}</span>
+							<span><T>Subtitles/CC</T></span>
 							<span v-if="currentSubtitleDisplay" class="menu-item-value">
 								{{ currentSubtitleDisplay }}
 							</span>
@@ -103,7 +99,7 @@
 					>
 						<Icon :icon="mdiTune" class="size-5 shrink-0" />
 						<div class="menu-item-content">
-							<span>{{ $t("room.quality") }}</span>
+							<span><T>Quality</T></span>
 							<span class="menu-item-value">
 								{{ currentQualityDisplay }}
 							</span>
@@ -120,7 +116,7 @@
 						@click="navigateToMenu('main')"
 					>
 						<Icon :icon="mdiChevronLeft" class="size-5 shrink-0" />
-						<span>{{ $t("room.quality") }}</span>
+						<span><T>Quality</T></span>
 					</button>
 
 					<button
@@ -153,7 +149,7 @@
 						@click="navigateToMenu('main')"
 					>
 						<Icon :icon="mdiChevronLeft" class="size-5 shrink-0" />
-						<span>{{ $t("room.playback-speed") }}</span>
+						<span><T>Playback speed</T></span>
 					</button>
 
 					<button
@@ -176,7 +172,7 @@
 						@click="navigateToMenu('main')"
 					>
 						<Icon :icon="mdiChevronLeft" class="size-5 shrink-0" />
-						<span>{{ $t("room.subtitles") }}</span>
+						<span><T>Subtitles/CC</T></span>
 					</button>
 
 					<button
@@ -227,6 +223,9 @@ import { formatPlaybackRate, getFriendlyResolutionLabel } from "@/util/misc";
 import type { VideoTrack, CaptionTrack } from "@/models/media-tracks";
 import { useConnection } from "@/plugins/connection";
 import { useRoomApi } from "@/util/roomapi";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 defineProps<{
 	/** Adds the controls that are hidden from the control bar when it's compact. */

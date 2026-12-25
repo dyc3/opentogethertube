@@ -8,15 +8,15 @@
 			v-if="rooms.length === 0 && !isLoading"
 			class="flex min-h-[50vh] flex-col items-center justify-center gap-6"
 		>
-			<span class="label-mono text-signal">{{ $t("room-list.empty-eyebrow") }}</span>
-			<h1 class="font-display text-5xl tracking-wide">{{ $t("room-list.no-rooms") }}</h1>
+			<span class="label-mono text-signal"><T>Empty house</T></span>
+			<h1 class="font-display text-5xl tracking-wide"><T>No rooms right now...</T></h1>
 			<Button variant="default" size="xl" @click="createRoom">
-				{{ $t("room-list.create") }}
+				<T>Create Room</T>
 			</Button>
 		</div>
 
 		<div v-if="!isLoading && rooms.length > 0" class="flex flex-col gap-2">
-			<PageHeader :eyebrow="$t('room-list.browse-eyebrow')" :title="$t('nav.browse')" />
+			<PageHeader :eyebrow="t`Now showing`" :title="t`Browse`" />
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
 				<router-link
 					v-for="(room, index) in rooms"
@@ -41,7 +41,7 @@
 					</div>
 					<div class="flex flex-1 flex-col p-4">
 						<h3 class="font-display text-xl tracking-wide text-foreground">
-							{{ room.isTemporary ? $t("room.title-temp") : room.name }}
+							{{ room.isTemporary ? t`Temporary Room` : room.name }}
 						</h3>
 						<div
 							class="mt-1 truncate text-sm text-muted-foreground"
@@ -50,7 +50,7 @@
 							{{ room.description }}
 						</div>
 						<div class="mt-1 truncate text-sm italic text-dim" v-else>
-							{{ $t("room-list.no-description") }}
+							<T>No description.</T>
 						</div>
 
 						<div
@@ -60,7 +60,7 @@
 							{{ room.currentSource.title }}
 						</div>
 						<div class="mt-3 truncate text-sm italic text-dim" v-else>
-							{{ $t("room-list.nothing-playing") }}
+							<T>Nothing playing.</T>
 						</div>
 					</div>
 				</router-link>
@@ -85,6 +85,9 @@ import AppFooter from "@/components/AppFooter.vue";
 import PageHeader from "@/components/PageHeader.vue";
 
 import placeholderUrl from "@/assets/placeholder.svg";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const isLoading = ref(false);
 const rooms = ref([]);
