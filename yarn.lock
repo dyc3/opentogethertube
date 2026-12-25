@@ -12018,10 +12018,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hls.js@npm:1.6.12":
-  version: 1.6.12
-  resolution: "hls.js@npm:1.6.12"
-  checksum: 10c0/67d0bbc4ac2ac905d15665ab25dbab19e974d58d3bc010229648d02e1684b1c9e483feff5e4205f4cf58579a5e1242e19ad99171344ff6a683d2d9292a1cdd42
+"hls.js@npm:1.7.5":
+  version: 1.7.5
+  resolution: "hls.js@npm:1.7.5"
+  checksum: 10c0/5e76a26dbc93354fe2aba0e6c5db0823249e01183550a598b4626159263172db903c356814a976dc712a99e6814a84872a9dfa14c5c8ff919143204d6c8a8efd
   languageName: node
   linkType: hard
 
@@ -15256,7 +15256,7 @@ __metadata:
     eslint: "npm:^8.57.0"
     eslint-plugin-vitest: "npm:0.3.22"
     eslint-plugin-vue: "npm:^9.9.0"
-    hls.js: "npm:1.6.12"
+    hls.js: "npm:1.7.5"
     jassub: "npm:^2.5.16"
     jsdom: "npm:^21.1.0"
     load-script: "npm:^1.0.0"
