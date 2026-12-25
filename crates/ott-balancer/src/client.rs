@@ -146,6 +146,8 @@ pub struct BalancerClient {
     pub room: RoomName,
     pub edge_region: Region,
     pub token: String,
+    /// The monolith this client's join was sent to.
+    pub monolith_id: MonolithId,
     /// The Sender used to send outbound messages to this client.
     unicast_tx: tokio::sync::mpsc::Sender<SocketMessage>,
 }
@@ -153,6 +155,7 @@ pub struct BalancerClient {
 impl BalancerClient {
     pub fn new(
         new_client: NewClient,
+        monolith_id: MonolithId,
         unicast_tx: tokio::sync::mpsc::Sender<SocketMessage>,
     ) -> Self {
         Self {
@@ -160,6 +163,7 @@ impl BalancerClient {
             room: new_client.room,
             edge_region: new_client.edge_region,
             token: new_client.token,
+            monolith_id,
             unicast_tx,
         }
     }
