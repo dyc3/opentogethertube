@@ -409,6 +409,47 @@
 	--chart-5: var(--destructive);
 }
 
+/* ===========================================================================
+ *  TYPOGRAPHY TOKENS  (live CSS vars, swappable per language via <html lang>)
+ *
+ *  These can't be declared directly in `@theme inline`, because that bakes the
+ *  font lists into the utilities and makes them impossible to override.
+ * ======================================================================== */
+:root {
+	--display-stack: "Bebas Neue", "Oswald", "Arial Narrow", sans-serif;
+	--body-stack: "Hanken Grotesk", system-ui, sans-serif;
+	--mono-stack: "Space Mono", ui-monospace, monospace;
+	--heading-weight: 400;
+	--heading-leading: 0.95;
+	--hero-leading: 0.88;
+	--hero-size: clamp(3.5rem, 11vw, 8rem);
+}
+
+/* Cyrillic capitals can have marks above them (Й, Ё) that hit the line above. */
+html:lang(ru) {
+	--hero-leading: 1.1;
+	/* same as the default, but shrinks on phones so the longest word in the title fits */
+	--hero-size: clamp(min(3.5rem, 13vw), 11vw, 8rem);
+}
+
+/* Simplified Chinese. Headings use WDXL Lubrifont SC, which gt.ts loads on demand.
+   For everything else, name good system fonts instead of leaving the choice to the
+   browser, since our fonts have no Chinese glyphs. Latin text keeps our own fonts.
+   Traditional Chinese, Japanese and Korean each need their own font list. */
+html:lang(zh) {
+	--cjk-stack: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC";
+	--display-stack: "Bebas Neue", "Oswald", "WDXL Lubrifont SC", var(--cjk-stack), sans-serif;
+	--body-stack: "Hanken Grotesk", var(--cjk-stack), system-ui, sans-serif;
+	--mono-stack: "Space Mono", var(--cjk-stack), ui-monospace, monospace;
+	--heading-weight: 600;
+	--heading-leading: 1.3;
+	--hero-leading: 1.1;
+	/* small enough on phones to keep an 8 character title on one line */
+	--hero-size: clamp(2.5rem, 13vw, 8rem);
+	/* The display fonts only have one weight, don't let the browser smear them into a fake bold */
+	font-synthesis-weight: none;
+}
+
 @theme inline {
 	/* shadcn semantic colors */
 	--color-background: var(--background);
@@ -463,9 +504,9 @@
 
 	/* fonts */
 	--font-sans: var(--font-body);
-	--font-display: "Bebas Neue", "Arial Narrow", sans-serif;
-	--font-body: "Hanken Grotesk", system-ui, sans-serif;
-	--font-mono: "Space Mono", ui-monospace, monospace;
+	--font-display: var(--display-stack);
+	--font-body: var(--body-stack);
+	--font-mono: var(--mono-stack);
 
 	/* radii */
 	--radius-sm: calc(var(--radius) - 2px);
@@ -500,9 +541,9 @@
 	h3,
 	.display {
 		font-family: var(--font-display);
-		font-weight: 400;
+		font-weight: var(--heading-weight);
 		letter-spacing: 0.02em;
-		line-height: 0.95;
+		line-height: var(--heading-leading);
 		text-transform: uppercase;
 	}
 
