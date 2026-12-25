@@ -31,6 +31,7 @@ const locales = [
 	{ text: "🇪🇸", value: "es" },
 	{ text: "🇧🇷", value: "pt-br" },
 	{ text: "🇮🇹", value: "it" },
+	{ text: "🇨🇳", value: "zh-CN" },
 ];
 
 const store = useStore();
