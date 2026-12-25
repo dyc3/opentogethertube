@@ -2,8 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import usermanager from "../../usermanager.js";
 import { conf } from "../../../server/ott-config.js";
 import { FeatureDisabledException } from "../../exceptions.js";
-import { User as UserModel } from "../../models/index.js";
-import type { User } from "../../models/user.js";
+import { type User, createUser, deleteUser } from "../../storage/user.js";
 import { main } from "../../app.js";
 
 describe("Usermanager spec", () => {
@@ -65,7 +64,7 @@ describe("Usermanager spec", () => {
 			"hex",
 		);
 		// Create a test user with a hardcoded hash from the old secure-password library
-		const testUser = await UserModel.create({
+		const testUser = await createUser({
 			email: email,
 			username: username,
 			salt: salt,
@@ -87,7 +86,7 @@ describe("Usermanager spec", () => {
 			// Should successfully authenticate
 			expect(result).toBeTruthy();
 		} finally {
-			await testUser.destroy();
+			await deleteUser(testUser.id);
 		}
 	});
 });

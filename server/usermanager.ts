@@ -1,11 +1,10 @@
 import { getLogger } from "./logger.js";
 import _ from "lodash";
 import * as argon2 from "argon2";
+import validator from "validator";
 import express, { type ErrorRequestHandler, type RequestHandler } from "express";
 import passport from "passport";
 import crypto from "node:crypto";
-import { User as UserModel, Room as RoomModel } from "./models/index.js";
-import type { User } from "./models/user.js";
 import { delPattern, redisClient } from "./redisclient.js";
 import { type RateLimiterAbstract, RateLimiterMemory } from "rate-limiter-flexible";
 import { RateLimiterRedisv4, consumeRateLimitPoints, rateLimiter } from "./rate-limit.js";
@@ -21,9 +20,20 @@ import {
 	UserNotFound,
 } from "./exceptions.js";
 import { conf } from "./ott-config.js";
-import type { AuthToken } from "ott-common/models/types.js";
+import type { AuthToken, UserAccountAttributes } from "ott-common/models/types.js";
 import { EventEmitter } from "node:events";
-import { Sequelize, UniqueConstraintError } from "sequelize";
+import {
+	type User,
+	createUser,
+	deleteUser,
+	findUserByDiscordId,
+	findUserByEmail,
+	findUserByEmailOrUsername,
+	findUserById,
+	findUserByUsername,
+	transferOwnedRooms,
+	updateUser,
+} from "./storage/user.js";
 import { type Email, type Mailer, type MailerError, MailjetMailer, MockMailer } from "./mailer.js";
 import { type Result, err } from "ott-common/result.js";
 import type {
@@ -64,6 +74,25 @@ let maxConsecutiveFailsByUsernameAndIP;
 let limiterSlowBruteByIP: RateLimiterAbstract;
 let limiterConsecutiveFailsByUsernameAndIP: RateLimiterAbstract;
 export let mailer: Mailer = new MockMailer();
+
+function isUniqueConstraintError(err: unknown) {
+	if (!err || typeof err !== "object") {
+		return false;
+	}
+	const code = "code" in err ? err.code : undefined;
+	return code === "23505" || code === "SQLITE_CONSTRAINT_UNIQUE" || code === "SQLITE_CONSTRAINT";
+}
+
+function getUniqueConstraintFields(err: unknown): string[] {
+	if (!err || typeof err !== "object") {
+		return [];
+	}
+	const detail = "detail" in err && typeof err.detail === "string" ? err.detail : "";
+	const message = "message" in err && typeof err.message === "string" ? err.message : "";
+	return ["username", "email", "discordId"].filter(
+		field => detail.includes(field) || message.includes(field),
+	);
+}
 
 export function setup() {
 	log.debug("Setting up user manager");
@@ -151,19 +180,16 @@ router.post("/", nocache(), async (req, res) => {
 	let oldUsername: string = "";
 	if (req.user) {
 		oldUsername = req.user.username;
-		req.user.username = req.body.username;
 		try {
-			// HACK: the unique constraint on the model is fucking broken
-			if (await isUsernameTaken(req.body.username)) {
+			if ((await isUsernameTaken(req.body.username)) && req.body.username !== oldUsername) {
 				throw new UsernameTakenError();
 			}
-			await req.user.save();
+			req.user = await updateUser(req.user.id, { username: req.body.username });
 		} catch (err) {
 			if (
-				err.name === "SequelizeUniqueConstraintError" ||
-				err.name === "UsernameTakenError"
+				(err instanceof Error && err.name === "UsernameTakenError") ||
+				isUniqueConstraintError(err)
 			) {
-				await req.user.reload();
 				res.status(400).json({
 					success: false,
 					error: {
@@ -299,7 +325,7 @@ router.post("/login", async (req, res, next) => {
 
 router.post("/logout", async (req, res) => {
 	if (req.user) {
-		const user = req.user;
+		const user = req.user as User;
 		req.logout(async err => {
 			if (err) {
 				log.error(`Error logging out user ${err}`);
@@ -347,8 +373,8 @@ router.post("/register", async (req, res) => {
 	} catch (err) {
 		if (err instanceof Error) {
 			log.error(`Unable to register user ${err} ${err.message}`);
-			if (err instanceof UniqueConstraintError) {
-				const fields = Object.keys(err.fields);
+			if (isUniqueConstraintError(err)) {
+				const fields = getUniqueConstraintFields(err);
 				res.status(400).json({
 					success: false,
 					error: {
@@ -419,6 +445,13 @@ class BadPasswordError extends OttException {
 			"Password does not meet minimum requirements. Must be at least 8 characters long, and contain 2 of the following categories of characters: lowercase letters, uppercase letters, numbers, special characters.",
 		);
 		this.name = "BadPasswordError";
+	}
+}
+
+class UserValidationError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "SequelizeValidationError";
 	}
 }
 
@@ -515,7 +548,7 @@ async function verifyUserPassword(user: User, password: string): Promise<boolean
 		user.hash = Buffer.from(
 			await argon2.hash(Buffer.concat([user.salt, Buffer.from(password)])),
 		);
-		await user.save();
+		await updateUser(user.id, { hash: user.hash });
 	} else if (result) {
 		log.debug(`User ${user.username} (${user.id}): Hash is valid`);
 	}
@@ -628,8 +661,19 @@ async function registerUser({ email, username, password }): Promise<User> {
 	if (username.length > USERNAME_LENGTH_MAX) {
 		throw new LengthOutOfRangeException("Username length", { max: USERNAME_LENGTH_MAX });
 	}
+	if (username.length < 1) {
+		throw new UserValidationError("Username is required.");
+	}
 	if (email === "") {
 		email = null;
+	}
+	if (
+		email &&
+		!validator.isEmail(email, {
+			require_tld: conf.get("env") === "production",
+		})
+	) {
+		throw new UserValidationError("Invalid email address.");
 	}
 
 	const salt = crypto.randomBytes(128);
@@ -644,7 +688,7 @@ async function registerUser({ email, username, password }): Promise<User> {
 	}
 
 	try {
-		return await UserModel.create({
+		return await createUser({
 			email,
 			username,
 			salt,
@@ -664,7 +708,7 @@ async function registerUserSocial({ username, discordId }): Promise<User> {
 	if (!conf.get("users.enable_registration")) {
 		throw new FeatureDisabledException("Disabled by administrator.");
 	}
-	return await UserModel.create({
+	return await createUser({
 		discordId,
 		username,
 	});
@@ -696,12 +740,10 @@ async function connectSocial(user: User, options: { discordId: string }) {
 		log.warn(
 			`Merging local account ${user.username} with social account ${socialUser.username}...`,
 		);
-		// transfer all owned rooms to local account
-		await RoomModel.update({ ownerId: user.id }, { where: { ownerId: socialUser.id } });
-		// delete old account
-		await socialUser.destroy();
+		await transferOwnedRooms(socialUser.id, user.id);
+		await deleteUser(socialUser.id);
 	}
-	await user.save();
+	await updateUser(user.id, { discordId: user.discordId });
 }
 
 /**
@@ -714,24 +756,11 @@ async function getUser(options: { user?: string; id?: number; discordId?: string
 		log.error("Invalid parameters to find user");
 		throw new Error("Invalid parameters to find user");
 	}
-	let where = {};
-	if (options.user) {
-		where = Sequelize.or(
-			Sequelize.where(Sequelize.col("email"), options.user),
-			Sequelize.where(
-				Sequelize.fn("lower", Sequelize.col("username")),
-				Sequelize.fn("lower", options.user),
-			),
-		);
-	} else if (options.id) {
-		where = { id: options.id };
-	} else if (options.discordId) {
-		where = { discordId: options.discordId };
-	} else {
-		log.error("Invalid parameters to find user");
-		throw new Error("Invalid parameters to find user");
-	}
-	const user = await UserModel.findOne({ where });
+	const user = options.user
+		? await findUserByEmailOrUsername(options.user)
+		: options.id
+			? await findUserById(options.id)
+			: await findUserByDiscordId(options.discordId!);
 	if (!user) {
 		log.error("User not found");
 		throw new UserNotFound();
@@ -756,15 +785,13 @@ function onUserModified(token: AuthToken) {
 }
 
 async function isUsernameTaken(username: string): Promise<boolean> {
-	// FIXME: remove when https://github.com/sequelize/sequelize/issues/12415 is fixed
-	return await UserModel.findOne({ where: { username } })
+	return await findUserByUsername(username)
 		.then(room => (room ? true : false))
 		.catch(() => false);
 }
 
 async function isEmailTaken(email: string): Promise<boolean> {
-	// FIXME: remove when https://github.com/sequelize/sequelize/issues/12415 is fixed
-	return await UserModel.findOne({ where: { email } })
+	return await findUserByEmail(email)
 		.then(room => (room ? true : false))
 		.catch(() => false);
 }
@@ -820,7 +847,7 @@ const accountRecoveryVerify: RequestHandler<
 		throw new InvalidVerifyKey();
 	}
 
-	const user = await UserModel.findOne({ where: { email: accountEmail } });
+	const user = await findUserByEmail(accountEmail);
 	if (!user) {
 		throw new UserNotFound();
 	}
@@ -890,22 +917,30 @@ async function sendPasswordResetEmail(email: string): Promise<Result<void, Maile
 }
 
 /**
+ * Validates a new password and returns the salt and hash to store for it.
+ */
+async function hashNewPassword(
+	newPassword: string,
+	opts: { validatePassword?: boolean } = {},
+): Promise<{ salt: Buffer; hash: Buffer }> {
+	const options = _.defaults(opts, { validatePassword: true });
+	if (options?.validatePassword && !isPasswordValid(newPassword)) {
+		throw new BadPasswordError();
+	}
+	const salt = crypto.randomBytes(128);
+	const hash = Buffer.from(await argon2.hash(Buffer.concat([salt, Buffer.from(newPassword)])));
+	return { salt, hash };
+}
+
+/**
  * Changes a user's password.
  */
 async function changeUserPassword(
 	user: User,
 	newPassword: string,
 	opts: { validatePassword?: boolean } = {},
-) {
-	const options = _.defaults(opts, { validatePassword: true });
-	if (options?.validatePassword && !isPasswordValid(newPassword)) {
-		throw new BadPasswordError();
-	}
-	const newSalt = crypto.randomBytes(128);
-	const hash = Buffer.from(await argon2.hash(Buffer.concat([newSalt, Buffer.from(newPassword)])));
-	user.hash = hash;
-	user.salt = newSalt;
-	await user.save();
+): Promise<User> {
+	return await updateUser(user.id, await hashNewPassword(newPassword, opts));
 }
 
 const errorHandler: ErrorRequestHandler = (err: Error, req, res) => {
@@ -976,6 +1011,7 @@ export default {
 	registerUserSocial,
 	connectSocial,
 	changeUserPassword,
+	hashNewPassword,
 	verifyUserPassword,
 	getUser,
 	isUsernameTaken,

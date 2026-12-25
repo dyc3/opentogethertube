@@ -10,7 +10,7 @@ import type { AxiosError, AxiosRequestConfig, AxiosRequestHeaders, AxiosResponse
 import fs from "node:fs";
 import type { VideoRequest } from "../../../serviceadapter.js";
 import { URL } from "node:url";
-import { loadModels } from "../../../models/index.js";
+import { initDb } from "../../../database/client.js";
 
 const validVideoLinks = [
 	["3kw2_89ym31W", "https://youtube.com/watch?v=3kw2_89ym31W"],
@@ -125,7 +125,7 @@ async function mockYoutubeApi(
 describe("Youtube", () => {
 	let adapter: YouTubeAdapter;
 	beforeAll(async () => {
-		loadModels();
+		initDb();
 		await buildClients();
 		adapter = new YouTubeAdapter("", redisClient);
 	});
