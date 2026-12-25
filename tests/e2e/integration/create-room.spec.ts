@@ -109,7 +109,7 @@ describe("Creating Rooms", () => {
 			await ott.login(userCreds);
 			await page.reload();
 
-			await page.getByText("Settings").click();
+			await page.getByRole("tab", { name: "Settings" }).click();
 			const claimRoom = page.getByRole("button", { name: "Claim Room" });
 			if (await claimRoom.isVisible()) {
 				await claimRoom.click();
@@ -123,7 +123,7 @@ describe("Creating Rooms", () => {
 			await page.reload();
 
 			await createRoom(page);
-			await page.getByText("Settings").click();
+			await page.getByRole("tab", { name: "Settings" }).click();
 			await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
 			await expect(page.getByRole("button", { name: "Claim Room" })).not.toBeVisible();
 
