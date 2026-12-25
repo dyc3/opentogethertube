@@ -15,6 +15,7 @@
 			"!!**/*.lock",
 			"!!**/*.log",
 			"!!**/*.env",
+			"!client/src/_gt",
 			"!server/generated.ts",
 			"!packages/ott-vis/generated.ts"
 		]

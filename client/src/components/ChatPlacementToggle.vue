@@ -3,7 +3,7 @@
 		type="single"
 		size="sm"
 		variant="outline"
-		:aria-label="$t('chat.placement.label')"
+		:aria-label="t`Chat placement`"
 		:model-value="effectivePlacement"
 		@update:model-value="onUpdate"
 	>
@@ -11,15 +11,15 @@
 			value="video"
 			class="gap-1.5"
 			:disabled="!inVideoAllowed"
-			:title="inVideoAllowed ? undefined : $t('chat.placement.youtube-unsupported')"
+			:title="inVideoAllowed ? undefined : t`YouTube doesn't allow chat over its player.`"
 			data-cy="chat-placement-video"
 		>
 			<Icon :icon="mdiPictureInPictureBottomRight" class="size-4" />
-			{{ $t("chat.placement.in-video") }}
+			<T>In video</T>
 		</ToggleGroupItem>
 		<ToggleGroupItem value="panel" class="gap-1.5" data-cy="chat-placement-panel">
 			<Icon :icon="mdiDockRight" class="size-4" />
-			{{ $t("chat.placement.panel") }}
+			<T>Panel</T>
 		</ToggleGroupItem>
 	</ToggleGroup>
 </template>
@@ -31,6 +31,9 @@ import { Icon } from "@/components/ui/icon";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useStore } from "@/store";
 import { ChatPlacement } from "@/stores/settings";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const props = defineProps<{
 	/** False while the current video doesn't allow anything drawn over it (YouTube). */

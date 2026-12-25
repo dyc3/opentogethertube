@@ -1,4 +1,5 @@
-export { default as Select } from "./Select.vue";
+// `Select` has to be imported from "./Select.vue" directly. gt-vue also exports a `Select`, and the
+// gt CLI can't tell the two apart through a re-export, which makes `gt generate` fail.
 export { default as SelectContent } from "./SelectContent.vue";
 export { default as SelectGroup } from "./SelectGroup.vue";
 export { default as SelectItem } from "./SelectItem.vue";

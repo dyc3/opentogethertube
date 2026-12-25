@@ -3,11 +3,11 @@
 		<div class="empty-queue" v-if="store.state.room.queue.length === 0">
 			<div class="empty-inner">
 				<div class="msg label-mono">
-					{{ $t("video-queue.no-videos") }}
+					<T>There aren't any videos queued up.</T>
 				</div>
 				<Button variant="marquee" size="xl" class="w-full" @click="$emit('switchtab')">
 					<Icon :icon="mdiPlus" class="size-5" />
-					{{ $t("video-queue.add-video") }}
+					<T>Add a video</T>
 				</Button>
 			</div>
 		</div>
@@ -15,7 +15,7 @@
 			<Button
 				variant="ghost"
 				size="icon"
-				:aria-label="$t('room.shuffle-queue')"
+				:aria-label="t`Shuffle queue`"
 				@click="roomapi.shuffle()"
 			>
 				<Icon :icon="mdiShuffleVariant" class="size-5" />
@@ -24,16 +24,18 @@
 				<DialogTrigger as-child>
 					<Button variant="outline" size="sm">
 						<Icon :icon="mdiExportVariant" class="size-4" />
-						{{ $t("video-queue.export") }}
+						<T>Export</T>
 					</Button>
 				</DialogTrigger>
 				<DialogContent class="max-w-xl sm:max-w-xl">
 					<DialogHeader>
 						<DialogTitle class="font-display text-2xl tracking-wide">
-							{{ $t("video-queue.export-diag-title") }}
+							<T>Export Queue</T>
 						</DialogTitle>
 					</DialogHeader>
-					<p class="text-sm text-muted-foreground">{{ $t("video-queue.export-hint") }}</p>
+					<p class="text-sm text-muted-foreground">
+						<T>Copy and paste this text into the "Add" tab to restore this queue.</T>
+					</p>
 					<Textarea
 						v-model="exportedQueue"
 						readonly
@@ -43,15 +45,15 @@
 						:class="copyExportSuccess ? 'text-success' : ''"
 					/>
 					<p v-if="copyExportSuccess" class="text-xs text-success font-mono">
-						{{ $t("share-invite.copied") }}
+						<T>Copied!</T>
 					</p>
 					<DialogFooter>
 						<Button variant="ghost" @click="exportDialog = false">
-							{{ $t("common.close") }}
+							<T>Close</T>
 						</Button>
 						<Button @click="copyExported">
 							<Icon :icon="mdiContentCopy" class="size-4" />
-							{{ $t("common.copy") }}
+							<T>Copy</T>
 						</Button>
 					</DialogFooter>
 				</DialogContent>
@@ -93,6 +95,9 @@ import { useRoomApi } from "@/util/roomapi";
 import { exportQueue } from "ott-common/queueexport";
 import { useCopyFromTextbox } from "./composables";
 import { useGrants } from "./composables/grants";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 defineEmits(["switchtab"]);
 

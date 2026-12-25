@@ -3,8 +3,8 @@
 		<Tabs v-model="mode" class="gap-0">
 			<CardHeader class="mx-8">
 				<TabsList class="w-full">
-					<TabsTrigger value="login">{{ $t("login-form.login") }}</TabsTrigger>
-					<TabsTrigger value="register">{{ $t("login-form.register") }}</TabsTrigger>
+					<TabsTrigger value="login"><T>Log In</T></TabsTrigger>
+					<TabsTrigger value="register"><T>Register</T></TabsTrigger>
 				</TabsList>
 			</CardHeader>
 
@@ -22,7 +22,7 @@
 										@click="goLoginDiscord"
 									>
 										<DiscordIcon class="size-5" />
-										{{ $t("login-form.login-discord") }}
+										<T>Log in with Discord</T>
 									</Button>
 								</div>
 								<Separator orientation="vertical" class="hidden md:block" />
@@ -30,7 +30,7 @@
 								<FieldGroup>
 									<Field :data-invalid="!!logInFailureMessage || undefined">
 										<FieldLabel for="login-user">
-											{{ $t("login-form.email-or-username") }}
+											<T>Email or Username</T>
 										</FieldLabel>
 										<Input
 											id="login-user"
@@ -42,7 +42,7 @@
 									</Field>
 									<Field :data-invalid="!!logInFailureMessage || undefined">
 										<FieldLabel for="login-password">
-											{{ $t("login-form.password") }}
+											<T>Password</T>
 										</FieldLabel>
 										<Input
 											id="login-password"
@@ -67,7 +67,7 @@
 								data-cy="login-button"
 							>
 								<Spinner v-if="isLoading" class="size-4" />
-								{{ $t("login-form.login") }}
+								<T>Log In</T>
 							</Button>
 						</CardFooter>
 					</form>
@@ -79,9 +79,7 @@
 						<CardContent class="pt-6">
 							<FieldGroup>
 								<Field :data-invalid="showError('email') || undefined">
-									<FieldLabel for="reg-email">{{
-										$t("login-form.email")
-									}}</FieldLabel>
+									<FieldLabel for="reg-email"><T>Email</T></FieldLabel>
 									<Input
 										id="reg-email"
 										v-model="email"
@@ -89,9 +87,12 @@
 										:aria-invalid="showError('email') || undefined"
 										@blur="touched.email = true"
 									/>
-									<FieldDescription>{{
-										$t("login-form.email-optional")
-									}}</FieldDescription>
+									<FieldDescription
+										><T
+											>Optional. Providing an email makes it possible to
+											recover your account if you forget your password.</T
+										></FieldDescription
+									>
 									<FieldError v-if="showError('email')">{{
 										errors.email
 									}}</FieldError>
@@ -100,9 +101,7 @@
 									</FieldError>
 								</Field>
 								<Field :data-invalid="showError('username') || undefined">
-									<FieldLabel for="reg-username">{{
-										$t("login-form.username")
-									}}</FieldLabel>
+									<FieldLabel for="reg-username"><T>Username</T></FieldLabel>
 									<Input
 										id="reg-username"
 										v-model="username"
@@ -118,9 +117,7 @@
 									</FieldError>
 								</Field>
 								<Field :data-invalid="showError('password') || undefined">
-									<FieldLabel for="reg-password">{{
-										$t("login-form.password")
-									}}</FieldLabel>
+									<FieldLabel for="reg-password"><T>Password</T></FieldLabel>
 									<Input
 										id="reg-password"
 										v-model="password"
@@ -143,7 +140,7 @@
 								</Field>
 								<Field :data-invalid="showError('password2') || undefined">
 									<FieldLabel for="reg-password2">
-										{{ $t("login-form.retype-password") }}
+										<T>Retype Password</T>
 									</FieldLabel>
 									<Input
 										id="reg-password2"
@@ -187,7 +184,7 @@
 								data-cy="register-button"
 							>
 								<Spinner v-if="isLoading" class="size-4" />
-								{{ $t("login-form.register") }}
+								<T>Register</T>
 							</Button>
 						</CardFooter>
 					</form>
@@ -216,7 +213,7 @@ import isEmail from "validator/es/lib/isEmail";
 import { USERNAME_LENGTH_MAX } from "ott-common/constants";
 import { computed, reactive, ref, watch } from "vue";
 import { useStore } from "@/store";
-import { useI18n } from "vue-i18n";
+import { T, useGT } from "gt-vue";
 import { goLoginDiscord } from "@/util/discord";
 import DiscordIcon from "@/components/icons/DiscordIcon.vue";
 import ForgotPassword from "./ForgotPassword.vue";
@@ -224,7 +221,7 @@ import ForgotPassword from "./ForgotPassword.vue";
 const emit = defineEmits(["shouldClose"]);
 
 const store = useStore();
-const { t } = useI18n();
+const t = useGT();
 
 const email = ref("");
 const username = ref("");
@@ -256,28 +253,30 @@ const loginValid = computed(() => !!emailOrUsername.value && !!password.value);
 const errors = computed(() => {
 	let emailErr = "";
 	if (email.value && !isEmail(email.value)) {
-		emailErr = t("login-form.rules.valid-email");
+		emailErr = t`Must be a valid email`;
 	}
 
 	let usernameErr = "";
 	if (!username.value) {
-		usernameErr = t("login-form.rules.username-required");
+		usernameErr = t`Username is required`;
 	} else if (username.value.length > USERNAME_LENGTH_MAX) {
-		usernameErr = t("login-form.rules.username-length", { length: USERNAME_LENGTH_MAX });
+		usernameErr = t`Username must be between 1 and ${{
+			length: USERNAME_LENGTH_MAX,
+		}} characters`;
 	}
 
 	let passwordErr = "";
 	if (!password.value) {
-		passwordErr = t("login-form.rules.password-required");
+		passwordErr = t`Password is required`;
 	} else if (!(password.value.length >= 10) && !(import.meta.env.DEV && password.value === "1")) {
-		passwordErr = t("login-form.rules.password-length");
+		passwordErr = t`Password must be at least 10 characters long`;
 	}
 
 	let password2Err = "";
 	if (!password2.value) {
-		password2Err = t("login-form.rules.retype-password");
+		password2Err = t`Please retype your password`;
 	} else if (password.value !== password2.value) {
-		password2Err = t("login-form.rules.passwords-match");
+		password2Err = t`Passwords must match`;
 	}
 
 	return {
@@ -327,18 +326,18 @@ async function login() {
 			password.value = "";
 		} else {
 			console.log("Log in failed");
-			logInFailureMessage.value = t("login-form.errors.something-weird-happened") as string;
+			logInFailureMessage.value = t`Something weird happened, but you might be logged in? Refresh the page.`;
 		}
 	} catch (err) {
 		if (err.response && !err.response.data.success) {
 			if (err.response.data.error) {
 				logInFailureMessage.value = err.response.data.error.message;
 			} else {
-				logInFailureMessage.value = t("login-form.errors.login-failed-noserver") as string;
+				logInFailureMessage.value = t`Failed to log in, but the server didn't say why. Report this as a bug.`;
 			}
 		} else {
 			console.log("could not log in", err, err.response);
-			logInFailureMessage.value = t("login-form.errors.login-failed") as string;
+			logInFailureMessage.value = t`Failed to log in, and I don't know why. Report this as a bug.`;
 		}
 	}
 	isLoading.value = false;
@@ -377,30 +376,26 @@ async function register() {
 			password2.value = "";
 		} else {
 			console.log("Registration failed");
-			registerFailureMessage.value = t(
-				"login-form.errors.something-weird-happened",
-			) as string;
+			registerFailureMessage.value = t`Something weird happened, but you might be logged in? Refresh the page.`;
 		}
 	} catch (err) {
 		if (err.response && !err.response.data.success) {
 			if (err.response.data.error) {
 				if (err.response.data.error.name === "AlreadyInUse") {
 					if (err.response.data.error.fields.includes("email")) {
-						registerFieldErrors.email = t("login-form.errors.in-use") as string;
+						registerFieldErrors.email = t`Already in use.`;
 					}
 					if (err.response.data.error.fields.includes("username")) {
-						registerFieldErrors.username = t("login-form.errors.in-use") as string;
+						registerFieldErrors.username = t`Already in use.`;
 					}
 				}
 				registerFailureMessage.value = err.response.data.error.message;
 			} else {
-				registerFailureMessage.value = t(
-					"login-form.errors.register-failed-noserver",
-				) as string;
+				registerFailureMessage.value = t`Failed to register, but the server didn't say why. Report this as a bug.`;
 			}
 		} else {
 			console.log("could not register", err);
-			registerFailureMessage.value = t("login-form.errors.register-failed") as string;
+			registerFailureMessage.value = t`Failed to register, and I don't know why. Check the console and report this as a bug.`;
 		}
 	}
 	isLoading.value = false;

@@ -12,7 +12,7 @@
 						{{ item.text }}
 					</a>
 				</TooltipTrigger>
-				<TooltipContent>{{ $t("processed-text.link-hint") }}</TooltipContent>
+				<TooltipContent><T>Click to copy this link to the add tab.</T></TooltipContent>
 			</Tooltip>
 			<a
 				v-else-if="item.type === 'link'"
@@ -29,6 +29,7 @@
 <script lang="ts" setup>
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ref, onMounted, watch, type Ref, toRefs } from "vue";
+import { T } from "gt-vue";
 
 const urlRegex = /(https?:\/\/[^\s]+)/;
 

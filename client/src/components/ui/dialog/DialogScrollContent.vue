@@ -12,6 +12,7 @@ import {
 	useForwardPropsEmits,
 } from "reka-ui";
 import { cn } from "@/lib/utils";
+import { T } from "gt-vue";
 
 defineOptions({
 	inheritAttrs: false,
@@ -52,7 +53,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
 					class="absolute top-4 right-4 p-0.5 transition-colors rounded-md hover:bg-secondary"
 				>
 					<XIcon class="size-4" />
-					<span class="sr-only">{{ $t("common.close") }}</span>
+					<span class="sr-only"><T>Close</T></span>
 				</DialogClose>
 			</DialogContent>
 		</DialogOverlay>

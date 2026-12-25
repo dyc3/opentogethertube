@@ -1,12 +1,12 @@
 <template>
 	<Card class="user-list">
 		<CardHeader class="flex flex-row items-center justify-between gap-2">
-			<CardTitle>{{ $t("room.users.title") }}</CardTitle>
+			<CardTitle><T>Users</T></CardTitle>
 			<Button
 				variant="ghost"
 				size="icon-sm"
 				@click="openEditName"
-				:aria-label="$t('room.users.toggle-edit-name')"
+				:aria-label="t`Toggle edit name`"
 			>
 				<Icon :icon="mdiWrench" class="size-4" />
 			</Button>
@@ -17,7 +17,7 @@
 					<Input
 						v-model="inputUsername"
 						class="w-full pr-8 font-mono"
-						:placeholder="$t('room.users.set')"
+						:placeholder="t`Set your name`"
 						:maxlength="USERNAME_LENGTH_MAX"
 						:aria-invalid="!!setUsernameFailureText || undefined"
 						@keydown="onEditNameKeyDown"
@@ -55,7 +55,7 @@
 						variant="outline"
 						class="border-primary text-primary"
 					>
-						{{ $t("room.users.you") }}
+						<T>You</T>
 					</Badge>
 
 					<Tooltip v-if="!!getRoleIcon(user.role)">
@@ -72,7 +72,7 @@
 								/>
 							</span>
 						</TooltipTrigger>
-						<TooltipContent>{{ $t(`roles.${user.role}`) }}</TooltipContent>
+						<TooltipContent>{{ m(roleMessages[user.role]) }}</TooltipContent>
 					</Tooltip>
 					<Tooltip v-if="!!getPlayerStatusIcon(user.status)">
 						<TooltipTrigger as-child>
@@ -106,19 +106,15 @@
 								:key="`${user.id}-${role}`"
 								@click="promoteUser(user.id, role)"
 							>
-								{{
-									user.role > role
-										? $t("room.users.demote")
-										: $t("room.users.promote")
-								}}
-								to {{ $t(`roles.${role}`) }}
+								{{ user.role > role ? t`Demote` : t`Promote` }}
+								to {{ m(roleMessages[role]) }}
 							</DropdownMenuItem>
 							<DropdownMenuItem
 								v-if="canSelfKickUser(user)"
 								class="text-destructive"
 								@click="kickUser(user.id)"
 							>
-								{{ $t("room.users.kick") }}
+								<T>Kick</T>
 							</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>
@@ -128,7 +124,7 @@
 				class="nobody-here italic text-muted-foreground text-xs p-2"
 				v-if="users.length === 1"
 			>
-				{{ $t("room.users.empty") }}
+				<T>There seems to be nobody else here. Invite some friends!</T>
 			</div>
 		</CardContent>
 	</Card>
@@ -136,6 +132,7 @@
 
 <script lang="ts" setup>
 import { Badge } from "@/components/ui/badge";
+import { roleMessages } from "@/messages";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -169,6 +166,10 @@ import { useConnection } from "@/plugins/connection";
 import { useRoomApi } from "@/util/roomapi";
 import { canKickUser } from "ott-common/userutils";
 import { useGrants } from "./composables/grants";
+import { T, useGT, useMessages } from "gt-vue";
+
+const t = useGT();
+const m = useMessages();
 
 defineProps<{
 	users: RoomUserInfo[];

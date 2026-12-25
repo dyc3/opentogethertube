@@ -7,7 +7,7 @@
 				size="icon"
 				class="media-control"
 				:disabled="!isVideoSupported"
-				:aria-label="$t('room.pip')"
+				:aria-label="t`Picture in Picture`"
 				@click="togglePictureInPicture()"
 			>
 				<Icon
@@ -20,7 +20,7 @@
 				/>
 			</Button>
 		</TooltipTrigger>
-		<TooltipContent side="bottom">{{ $t("room.pip") }}</TooltipContent>
+		<TooltipContent side="bottom"><T>Picture in Picture</T></TooltipContent>
 	</Tooltip>
 </template>
 
@@ -30,6 +30,9 @@ import { Icon } from "@/components/ui/icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { mdiPictureInPictureBottomRight, mdiPictureInPictureBottomRightOutline } from "@mdi/js";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const isActive = ref(false);
 const currentVideo = ref<HTMLVideoElement | null>(null);

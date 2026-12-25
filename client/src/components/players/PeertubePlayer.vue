@@ -1,6 +1,6 @@
 <template>
 	<iframe
-		:title="$t('player.peertube-player')"
+		:title="t`PeerTube Player`"
 		class="peertube"
 		id="peertube-player"
 		:src="peertubeUrl"
@@ -10,6 +10,7 @@
 <script lang="ts">
 import { computed, defineComponent, onMounted } from "vue";
 import { PeerTubePlayer as Peertube } from "@peertube/embed-api";
+import { useGT } from "gt-vue";
 
 // CURRENTLY SOMEWHAT BROKEN
 // does not respect position syncing for some reason.
@@ -22,6 +23,7 @@ const PeertubePlayer = defineComponent({
 	},
 	emits: ["playing", "paused", "ready", "apiready"],
 	setup(props, { emit }) {
+		const t = useGT();
 		let player: Peertube | undefined;
 
 		const videoId = computed(() => props.videoId.split(":"));
@@ -103,6 +105,7 @@ const PeertubePlayer = defineComponent({
 		}
 
 		return {
+			t,
 			peertubeUrl,
 
 			play,
