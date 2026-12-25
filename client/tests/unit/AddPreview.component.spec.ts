@@ -74,6 +74,10 @@ describe("AddPreview component", () => {
 		await flush();
 		expect(API.get).not.toHaveBeenCalled();
 
+		await input.trigger("keydown", { key: "Enter", isComposing: false, keyCode: 229 });
+		await flush();
+		expect(API.get).not.toHaveBeenCalled();
+
 		await input.trigger("keydown", { key: "Enter" });
 		await flush();
 		expect(API.get).toHaveBeenCalledWith("/data/previewAdd?input=foo");

@@ -52,17 +52,10 @@ export class KeyboardShortcuts {
 			return;
 		}
 		if (event.target instanceof Element) {
-			const target = event.target;
-			const isContentEditable =
-				target instanceof HTMLElement &&
-				(target.isContentEditable ||
-					(target.hasAttribute("contenteditable") &&
-						target.getAttribute("contenteditable") !== "false"));
 			if (
-				target.nodeName === "INPUT" ||
-				target.nodeName === "TEXTAREA" ||
-				target.nodeName === "SELECT" ||
-				isContentEditable
+				event.target.nodeName === "INPUT" ||
+				event.target.nodeName === "TEXTAREA" ||
+				event.target.nodeName === "SELECT"
 			) {
 				return;
 			}

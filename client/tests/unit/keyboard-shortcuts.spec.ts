@@ -109,22 +109,6 @@ describe("KeyboardShortcuts", () => {
 		expect(action).toHaveBeenCalledTimes(1);
 	});
 
-	it("should ignore shortcuts from contenteditable elements", () => {
-		const shortcuts = new KeyboardShortcuts();
-		const binding = { code: "KeyM" };
-		const action = vi.fn();
-		shortcuts.bind(binding, action);
-
-		const editable = document.createElement("div");
-		editable.setAttribute("contenteditable", "true");
-		document.body.appendChild(editable);
-		const event = new KeyboardEvent("keydown", { code: "KeyM", bubbles: true });
-		editable.dispatchEvent(event);
-		shortcuts.handleKeyDown(event);
-		expect(action).not.toHaveBeenCalled();
-		editable.remove();
-	});
-
 	it("should automatically unbind keys when the calling component is unmounted", () => {
 		const shortcuts = new KeyboardShortcuts();
 		const binding = { code: "KeyA" };

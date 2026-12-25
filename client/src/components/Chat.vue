@@ -52,13 +52,11 @@
 					class="w-full font-mono"
 					:placeholder="$t('chat.type-here')"
 					@keydown="onInputKeyDown"
-					@compositionstart="composing = true"
-					@compositionend="composing = false"
 					v-model="inputValue"
 					autocomplete="off"
 					enterkeyhint="send"
 					ref="chatInput"
-					@blur="onChatBlur"
+					@blur="deactivateOnBlur && setActivated(false)"
 					data-cy="chat-input"
 				/>
 			</div>
@@ -109,8 +107,6 @@ const roomapi = useRoomApi(connection);
 
 const inputValue = chatDraft;
 const stickToBottom = ref(true);
-/** True while an IME (Chinese/Japanese/Korean input) is composing a candidate. */
-const composing = ref(false);
 /**
  * When chat is activated, all messages are shown. and the
  * user can scroll through message history, type in chat, etc.
@@ -191,17 +187,9 @@ function enforceStickToBottom() {
 	}
 }
 
-function onChatBlur(): void {
-	// Some soft keyboards never emit compositionend when the field loses focus.
-	composing.value = false;
-	if (deactivateOnBlur.value) {
-		setActivated(false);
-	}
-}
-
 function onInputKeyDown(e: KeyboardEvent): void {
 	// Enter/Escape belong to the IME while it is composing candidates.
-	if (e.isComposing || e.keyCode === 229 || composing.value) {
+	if (e.isComposing || e.keyCode === 229) {
 		return;
 	}
 	if (e.key === "Enter") {

@@ -54,13 +54,12 @@ describe("Chat component", () => {
 		await wrapper.get('[data-cy="chat-activate"]').trigger("click");
 		const input = wrapper.get('[data-cy="chat-input"]');
 		await input.setValue("nihao");
-		await input.trigger("compositionstart");
 		await input.trigger("keydown", { key: "Enter", isComposing: true });
 		expect(connection.sent).toEqual([]);
 		expect((input.element as HTMLInputElement).value).toBe("nihao");
 
-		await input.trigger("compositionend");
-		await input.trigger("keydown", { key: "Enter", isComposing: true });
+		// Safari can report keyCode 229 with isComposing false for the candidate-confirming Enter.
+		await input.trigger("keydown", { key: "Enter", isComposing: false, keyCode: 229 });
 		expect(connection.sent).toEqual([]);
 
 		await input.trigger("keydown", { key: "Enter" });
@@ -70,19 +69,6 @@ describe("Chat component", () => {
 				request: { type: RoomRequestType.ChatRequest, text: "nihao" },
 			},
 		]);
-	});
-
-	it("resets the composition state when the input loses focus", async () => {
-		const { wrapper, connection } = mountComponent(Chat);
-		await wrapper.get('[data-cy="chat-activate"]').trigger("click");
-		const input = wrapper.get('[data-cy="chat-input"]');
-		await input.setValue("nihao");
-		await input.trigger("compositionstart");
-		await input.trigger("blur");
-		await wrapper.get('[data-cy="chat-input"]').setValue("hello");
-		await wrapper.get('[data-cy="chat-input"]').trigger("keydown", { key: "Enter" });
-
-		expect(connection.sent).toHaveLength(1);
 	});
 
 	it("does not send empty or escaped messages", async () => {
