@@ -1,0 +1,11 @@
+{
+	"$schema": "../node_modules/gt-vue/config-schema.json",
+	"defaultLocale": "en",
+	"framework": "vite",
+	"files": {
+		"gt": {
+			"output": "src/_gt/[locale].json"
+		}
+	},
+	"locales": ["de", "es", "fr", "it", "ru", "zh-CN", "pt-BR"]
+}

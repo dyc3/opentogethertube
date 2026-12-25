@@ -12,11 +12,11 @@
 				size="icon-sm"
 				@click="setActivated(false)"
 				data-cy="chat-deactivate"
-				:aria-label="$t('room.close-chat')"
+				:aria-label="t`Close chat`"
 			>
 				<Icon :icon="mdiChevronDown" class="size-4" />
 			</Button>
-			<h4 class="label-mono text-primary">{{ $t("chat.title") }}</h4>
+			<h4 class="label-mono text-primary"><T>Chat</T></h4>
 		</div>
 		<div ref="messages" @scroll="onScroll" class="messages grow">
 			<div class="grow"><!-- Spacer --></div>
@@ -41,7 +41,7 @@
 				variant="signal"
 				size="icon-sm"
 				@click="forceToBottom"
-				:aria-label="$t('room.scroll-chat-bottom')"
+				:aria-label="t`Scroll to bottom`"
 			>
 				<Icon :icon="mdiChevronDoubleDown" class="size-4" />
 			</Button>
@@ -50,7 +50,7 @@
 			<div class="input-box" v-if="isActive">
 				<Input
 					class="w-full font-mono"
-					:placeholder="$t('chat.type-here')"
+					:placeholder="t`Type your message here...`"
 					@keydown="onInputKeyDown"
 					v-model="inputValue"
 					autocomplete="off"
@@ -67,7 +67,7 @@
 				size="icon"
 				@click="setActivated(true, true)"
 				data-cy="chat-activate"
-				:aria-label="$t('room.open-chat')"
+				:aria-label="t`Open chat`"
 			>
 				<Icon :icon="mdiCommentOutline" class="size-5" />
 			</Button>
@@ -88,6 +88,9 @@ import type { ServerMessageChat } from "ott-common/models/messages";
 import { useSfx } from "@/plugins/sfx";
 import ChatMsg from "./ChatMsg.vue";
 import { chatDraft, chatMessagePast, chatMessageRecent } from "./chat-state";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const MSG_SHOW_TIMEOUT = 20000;
 

@@ -1,7 +1,7 @@
 <template>
 	<div data-cy="input-auto-skip" class="flex flex-col gap-2">
 		<FieldLabel>
-			{{ $t("room-settings.auto-skip-text") }}
+			<T>Auto-skip undesirable video segments using SponsorBlock data.</T>
 		</FieldLabel>
 		<div
 			class="grid grid-cols-2 gap-x-4 gap-y-2 rounded border bg-surface-3 p-3 sm:grid-cols-3"
@@ -26,6 +26,7 @@ import { FieldLabel } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { ALL_SKIP_CATEGORIES } from "ott-common";
 import type { Category } from "sponsorblock-api";
+import { T } from "gt-vue";
 
 const model = defineModel<Category[]>();
 defineProps<{

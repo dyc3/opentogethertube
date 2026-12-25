@@ -1,8 +1,8 @@
 <template>
 	<div class="mx-auto max-w-3xl px-6 py-16">
-		<span class="label-mono text-signal">{{ $t("privacy.eyebrow") }}</span>
+		<span class="label-mono text-signal"><T>The fine print</T></span>
 		<h1 class="section-title font-display mt-2 text-4xl tracking-wide">
-			{{ $t("privacy.title") }}
+			<T>Privacy Policy</T>
 		</h1>
 		<!-- I18n: don't localize this file.  -->
 		<div class="prose-drivein mt-8 flex flex-col gap-5 text-muted-foreground leading-relaxed">
@@ -58,7 +58,7 @@
 		</div>
 
 		<h2 class="section-title font-display mt-12 text-3xl tracking-wide">
-			{{ $t("privacy.contact") }}
+			<T>Contact Info</T>
 		</h2>
 
 		<p class="mt-6 text-muted-foreground">
@@ -70,7 +70,9 @@
 	</div>
 </template>
 
-<script setup></script>
+<script setup>
+import { T } from "gt-vue";
+</script>
 
 <style scoped>
 .section-title {

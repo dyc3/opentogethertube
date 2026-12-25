@@ -17,7 +17,7 @@ extend-exclude = [
 	"server/tests/unit/services/reddit.spec.ts",
 	"server/tests/unit/services/youtube.spec.ts",
 	"client/src/styles/fonts.css",
-	"client/src/locales",
-	"!client/src/locales/en.ts",
+	"client/src/_gt",
+	"!client/src/_gt/en.json",
 	"deploy/nginx.prod.conf",
 ]

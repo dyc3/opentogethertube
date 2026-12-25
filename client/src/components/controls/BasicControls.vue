@@ -7,13 +7,13 @@
 					size="icon"
 					class="media-control"
 					:disabled="!granted('playback.seek')"
-					:aria-label="$t('room.rewind')"
+					:aria-label="t`Rewind 10s`"
 					@click="seekDelta(-10)"
 				>
 					<Icon :icon="mdiChevronLeft" class="size-5" />
 				</Button>
 			</TooltipTrigger>
-			<TooltipContent side="bottom">{{ $t("room.rewind") }}</TooltipContent>
+			<TooltipContent side="bottom"><T>Rewind 10s</T></TooltipContent>
 		</Tooltip>
 		<Tooltip>
 			<TooltipTrigger as-child>
@@ -22,13 +22,13 @@
 					size="icon"
 					class="media-control"
 					:disabled="!granted('playback.play-pause')"
-					:aria-label="$t('room.play-pause')"
+					:aria-label="t`Play/Pause`"
 					@click="togglePlayback()"
 				>
 					<Icon :icon="store.state.room.isPlaying ? mdiPause : mdiPlay" class="size-5" />
 				</Button>
 			</TooltipTrigger>
-			<TooltipContent side="bottom">{{ $t("room.play-pause") }}</TooltipContent>
+			<TooltipContent side="bottom"><T>Play/Pause</T></TooltipContent>
 		</Tooltip>
 		<Tooltip v-if="!compact">
 			<TooltipTrigger as-child>
@@ -37,13 +37,13 @@
 					size="icon"
 					class="media-control"
 					:disabled="!granted('playback.seek')"
-					:aria-label="$t('room.skip')"
+					:aria-label="t`Skip 10s`"
 					@click="seekDelta(10)"
 				>
 					<Icon :icon="mdiChevronRight" class="size-5" />
 				</Button>
 			</TooltipTrigger>
-			<TooltipContent side="bottom">{{ $t("room.skip") }}</TooltipContent>
+			<TooltipContent side="bottom"><T>Skip 10s</T></TooltipContent>
 		</Tooltip>
 		<Tooltip>
 			<TooltipTrigger as-child>
@@ -53,9 +53,7 @@
 					class="media-control"
 					:disabled="!granted('playback.skip')"
 					:aria-label="
-						store.state.room.enableVoteSkip
-							? $t('room.next-video-vote')
-							: $t('room.next-video')
+						store.state.room.enableVoteSkip ? t`Vote to skip video` : t`Next video`
 					"
 					@click="skip()"
 				>
@@ -63,11 +61,7 @@
 				</Button>
 			</TooltipTrigger>
 			<TooltipContent side="bottom">
-				{{
-					store.state.room.enableVoteSkip
-						? $t("room.next-video-vote")
-						: $t("room.next-video")
-				}}
+				{{ store.state.room.enableVoteSkip ? t`Vote to skip video` : t`Next video` }}
 			</TooltipContent>
 		</Tooltip>
 	</div>
@@ -84,6 +78,9 @@ import { useStore } from "@/store";
 import { useConnection } from "@/plugins/connection";
 import { useRoomApi } from "@/util/roomapi";
 import { useGrants } from "../composables/grants";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const props = withDefaults(
 	defineProps<{

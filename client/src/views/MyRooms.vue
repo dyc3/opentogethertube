@@ -8,16 +8,16 @@
 			v-if="!isLoading && rooms.length === 0"
 			class="flex min-h-[50vh] flex-col items-center justify-center gap-6 text-center"
 		>
-			<span class="label-mono text-signal">{{ $t("my-rooms.empty-eyebrow") }}</span>
-			<h1 class="font-display text-5xl tracking-wide">{{ $t("room-list.no-rooms") }}</h1>
+			<span class="label-mono text-signal"><T>Your lot is empty</T></span>
+			<h1 class="font-display text-5xl tracking-wide"><T>No rooms right now...</T></h1>
 			<Button variant="default" size="xl" @click="createTempRoom">
-				{{ $t("room-list.create") }}
+				<T>Create Room</T>
 			</Button>
 		</div>
 
 		<template v-if="!isLoading && rooms.length > 0">
 			<div class="mb-8">
-				<PageHeader :eyebrow="$t('my-rooms.owned-eyebrow')" :title="$t('nav.my-rooms')" />
+				<PageHeader :eyebrow="t`Owned`" :title="t`My Rooms`" />
 			</div>
 			<ul class="flex flex-col gap-2">
 				<li v-for="(room, index) in rooms" :key="index">
@@ -31,7 +31,7 @@
 							<div class="truncate text-sm text-muted-foreground">
 								<span v-if="room.description">{{ room.description }}</span>
 								<span v-else class="italic text-dim">
-									{{ $t("room-list.no-description") }}
+									<T>No description.</T>
 								</span>
 							</div>
 						</router-link>
@@ -53,22 +53,23 @@
 			<DialogContent class="max-w-md sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle class="font-display text-2xl tracking-wide">
-						{{ $t("common.delete") }}
+						<T>Delete</T>
 					</DialogTitle>
 					<DialogDescription>
-						{{
-							$t("my-rooms.confirm-delete", {
-								name: roomPendingDelete ? roomPendingDelete.name : "",
-							})
-						}}
+						<T
+							>Permanently delete room "<Var name="name">{{
+								roomPendingDelete?.name
+							}}</Var
+							>"? This cannot be undone.</T
+						>
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter class="gap-2">
 					<Button variant="ghost" @click="closeDeleteDialog">
-						{{ $t("common.cancel") }}
+						<T>Cancel</T>
 					</Button>
 					<Button variant="destructive" @click="confirmDelete">
-						{{ $t("common.delete") }}
+						<T>Delete</T>
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -95,6 +96,9 @@ import { createRoomHelper } from "@/util/roomcreator";
 import { useStore } from "@/store";
 import type { OttResponseBody, RoomListItem } from "ott-common/models/rest-api";
 import PageHeader from "@/components/PageHeader.vue";
+import { T, Var, useGT } from "gt-vue";
+
+const t = useGT();
 
 const isLoading = ref(false);
 const rooms = ref<RoomListItem[]>([]);

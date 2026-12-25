@@ -18,7 +18,7 @@
 						store.state.room.title !== ""
 							? store.state.room.title
 							: store.state.room.isTemporary
-							? $t("room.title-temp")
+							? t`Temporary Room`
 							: store.state.room.name
 					}}
 				</h1>
@@ -39,7 +39,7 @@
 							</Button>
 						</TooltipTrigger>
 						<TooltipContent side="top">
-							{{ $t("room.visibility-badge-label") }}
+							<T>Room visibility</T>
 						</TooltipContent>
 					</Tooltip>
 					<Icon
@@ -86,7 +86,7 @@
 						>
 							<Button size="xl" variant="default" @click="onClickUnblockPlayback">
 								<Icon :icon="mdiPlay" class="size-5" />
-								{{ $t("common.play") }}
+								<T>Play</T>
 							</Button>
 						</div>
 					</div>
@@ -105,7 +105,7 @@
 				>
 					<ResizeHandle
 						v-model="chatPanelWidth"
-						:label="$t('chat.resize-panel')"
+						:label="t`Resize chat panel. Double-click to reset.`"
 						:direction="-1"
 						:min="CHAT_PANEL_MIN_WIDTH"
 						:default-size="DEFAULT_CHAT_PANEL_WIDTH"
@@ -121,8 +121,8 @@
 									v-if="inVideoChatAllowed"
 									variant="ghost"
 									size="icon-sm"
-									:aria-label="$t('chat.move-into-video')"
-									:title="$t('chat.move-into-video')"
+									:aria-label="t`Move chat into the video`"
+									:title="t`Move chat into the video`"
 									@click="moveChatIntoVideo"
 								>
 									<Icon :icon="mdiPictureInPictureBottomRight" class="size-4" />
@@ -153,24 +153,22 @@
 						<TabsList class="w-full">
 							<TabsTrigger value="queue" class="flex-1 gap-2">
 								<Icon :icon="mdiFormatListBulleted" class="size-4" />
-								<span class="mx-2 max-lg:hidden">{{ $t("room.tabs.queue") }}</span>
+								<span class="mx-2 max-lg:hidden"><T>Queue</T></span>
 								<Badge variant="secondary" class="ml-1">
-									{{
-										store.state.room.queue.length <= 99
-											? $n(store.state.room.queue.length)
-											: "99+"
-									}}
+									<Num
+										v-if="store.state.room.queue.length <= 99"
+										:value="store.state.room.queue.length"
+									/>
+									<template v-else>99+</template>
 								</Badge>
 							</TabsTrigger>
 							<TabsTrigger value="add" class="flex-1 gap-2">
 								<Icon :icon="mdiPlus" class="size-4" />
-								<span class="mx-2 max-lg:hidden">{{ $t("common.add") }}</span>
+								<span class="mx-2 max-lg:hidden"><T>Add</T></span>
 							</TabsTrigger>
 							<TabsTrigger value="settings" class="flex-1 gap-2">
 								<Icon :icon="mdiWrench" class="size-4" />
-								<span class="mx-2 max-lg:hidden">{{
-									$t("room.tabs.settings")
-								}}</span>
+								<span class="mx-2 max-lg:hidden"><T>Settings</T></span>
 							</TabsTrigger>
 						</TabsList>
 
@@ -240,7 +238,7 @@
 										@click="roomapi.kickMe()"
 										:disabled="!isConnected"
 									>
-										{{ $t("room.kick-me") }}
+										<T>Kick me</T>
 									</Button>
 									<Button
 										size="sm"
@@ -264,7 +262,7 @@
 		</div>
 		<footer class="border-t px-4 py-6 text-center" v-if="!store.state.fullscreen">
 			<p class="label-mono text-muted-foreground" v-if="isOfficialSite()">
-				<router-link to="/privacypolicy">{{ $t("footer.privacy-policy") }}</router-link>
+				<router-link to="/privacypolicy"><T>Privacy Policy</T></router-link>
 			</p>
 			<p class="mt-2 font-mono text-xs text-dim">{{ gitCommit }}</p>
 		</footer>
@@ -340,7 +338,7 @@ import ServerMessageHandler from "@/components/ServerMessageHandler.vue";
 import WorkaroundPlaybackStatusUpdater from "@/components/WorkaroundPlaybackStatusUpdater.vue";
 import WorkaroundUserStateNotifier from "@/components/WorkaroundUserStateNotifier.vue";
 import { useStore } from "@/store";
-import { useI18n } from "vue-i18n";
+import { Num, T, useGT } from "gt-vue";
 import { useRouter, useRoute } from "vue-router";
 import type { ServerMessageSync } from "ott-common/models/messages";
 import { useScreenOrientation, useMouseInElement, useMediaQuery } from "@vueuse/core";
@@ -406,12 +404,14 @@ export default defineComponent({
 		Tooltip,
 		TooltipContent,
 		TooltipTrigger,
+		Num,
+		T,
 	},
 	setup() {
 		const store = useStore();
 		const connection = useConnection();
 		const roomapi = useRoomApi(connection);
-		const { t } = useI18n();
+		const t = useGT();
 		const router = useRouter();
 		const route = useRoute();
 
@@ -514,9 +514,7 @@ export default defineComponent({
 		// connection status
 		const isConnected = computed(() => connection.connected);
 		const connectionStatus = computed(() => {
-			return connection.connected.value
-				? t("room.con-status.connected")
-				: t("room.con-status.connecting");
+			return connection.connected.value ? t`Connected` : t`Connecting...`;
 		});
 		const connectionStatusColor = computed(() =>
 			connection.connected.value ? "success" : "warning",
@@ -846,11 +844,11 @@ export default defineComponent({
 		const roomVisibilityLabel = computed(() => {
 			switch (roomVisibility.value) {
 				case Visibility.Public:
-					return t("room-settings.public");
+					return t`Public`;
 				case Visibility.Unlisted:
-					return t("room-settings.unlisted");
+					return t`Unlisted`;
 				case Visibility.Private:
-					return t("room-settings.private");
+					return t`Private`;
 				default:
 					return "This is a bug";
 			}
@@ -913,6 +911,7 @@ export default defineComponent({
 		const gitCommit = __COMMIT_HASH__;
 
 		return {
+			t,
 			store,
 			roomapi,
 			granted,

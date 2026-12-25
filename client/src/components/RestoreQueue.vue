@@ -6,13 +6,15 @@
 				class="restore flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center"
 				data-cy="restore-banner"
 			>
-				<span class="flex-1 text-foreground">{{ $t("video-queue.restore") }}</span>
+				<span class="flex-1 text-foreground"
+					><T>Would you like to restore the videos from the previous queue?</T></span
+				>
 				<div class="flex gap-2">
 					<Button variant="default" @click="showDialog" data-cy="restore-show">
-						{{ $t("common.show") }}
+						<T>Show</T>
 					</Button>
 					<Button variant="ghost" @click="discard" data-cy="restore-banner-discard">
-						{{ $t("common.discard") }}
+						<T>Discard</T>
 					</Button>
 				</div>
 			</div>
@@ -23,10 +25,13 @@
 				data-cy="restore-dialog"
 			>
 				<DialogHeader>
-					<DialogTitle>{{ $t("video-queue.restore-queue") }}</DialogTitle>
+					<DialogTitle><T>Restore Queue?</T></DialogTitle>
 				</DialogHeader>
 				<div class="text-muted-foreground">
-					{{ $t("video-queue.restore-queue-hint") }}
+					<T
+						>This is what was in the queue last time this room was active. Would you
+						like to restore it?</T
+					>
 				</div>
 				<div
 					class="flex max-h-[50vh] flex-col gap-2 overflow-y-auto"
@@ -38,10 +43,10 @@
 				</div>
 				<DialogFooter>
 					<Button variant="ghost" @click="discard" data-cy="restore-discard">
-						{{ $t("common.discard") }}
+						<T>Discard</T>
 					</Button>
 					<Button variant="default" @click="restore" data-cy="restore-confirm">
-						{{ $t("common.restore") }}
+						<T>Restore</T>
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -63,6 +68,7 @@ import { useStore } from "../store";
 import { useConnection } from "@/plugins/connection";
 import { useRoomApi } from "@/util/roomapi";
 import VideoQueueItem from "./VideoQueueItem.vue";
+import { T } from "gt-vue";
 
 const store = useStore();
 const connection = useConnection();

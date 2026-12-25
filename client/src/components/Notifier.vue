@@ -24,7 +24,7 @@
 			v-if="store.state.toast.notifications.length > 1"
 			data-cy="toast-close-all"
 		>
-			{{ $t("common.close-all") }}
+			<T>Close All</T>
 		</Button>
 	</transition-group>
 </template>
@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import ToastNotification from "@/components/ToastNotification.vue";
 import { useStore } from "@/store";
 import toast from "@/util/toast";
+import { T } from "gt-vue";
 
 const store = useStore();
 toast.setStore(store);

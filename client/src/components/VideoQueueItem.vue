@@ -24,10 +24,12 @@
 				<div class="video-title">{{ item.title }}</div>
 				<div class="description">{{ item.description }}</div>
 				<div v-if="item.service === 'googledrive'" class="experimental">
-					{{ $t("video-queue-item.experimental") }}
+					<T>Experimental support for this service! Expect it to break a lot.</T>
 				</div>
 				<span v-if="item.startAt !== undefined" class="video-start-at">
-					{{ $t("video-queue-item.start-at", { timestamp: videoStartAt }) }}
+					<T
+						>Start at <Var name="timestamp">{{ videoStartAt }}</Var></T
+					>
 				</span>
 			</div>
 		</div>
@@ -47,7 +49,7 @@
 						<span>{{ votes }}</span>
 						<Icon :icon="mdiThumbUp" class="size-4" />
 						<span class="vote-text">
-							{{ voted ? $t("common.unvote") : $t("common.vote") }}
+							{{ voted ? t`Unvote` : t`Vote` }}
 						</span>
 					</template>
 				</Button>
@@ -59,12 +61,17 @@
 							@click="playNow"
 							:disabled="!granted('manage-queue.play-now')"
 							data-cy="btn-play-now"
-							:aria-label="$t('video.playnow')"
+							:aria-label="t`Play Now`"
 						>
 							<Icon :icon="mdiPlay" class="size-5" />
 						</Button>
 					</TooltipTrigger>
-					<TooltipContent>{{ $t("video.playnow-explanation") }}</TooltipContent>
+					<TooltipContent
+						><T
+							>Play this video now, pushing the current video to the top of the
+							queue.</T
+						></TooltipContent
+					>
 				</Tooltip>
 				<Tooltip v-if="isPreview && store.state.room.queueMode !== QueueMode.Dj">
 					<TooltipTrigger as-child>
@@ -74,7 +81,7 @@
 							:disabled="isLoadingAdd"
 							@click="addToQueue"
 							data-cy="btn-add-to-queue"
-							:aria-label="$t('video.add-to-queue')"
+							:aria-label="t`Add to queue`"
 						>
 							<Spinner v-if="isLoadingAdd" class="size-4" />
 							<Icon
@@ -90,7 +97,7 @@
 							<Icon v-else :icon="mdiPlus" class="size-5" />
 						</Button>
 					</TooltipTrigger>
-					<TooltipContent>{{ $t("video.add-explanation") }}</TooltipContent>
+					<TooltipContent><T>Add to the queue.</T></TooltipContent>
 				</Tooltip>
 				<Button
 					variant="ghost"
@@ -99,7 +106,7 @@
 					v-if="!isPreview && store.state.room.queueMode !== QueueMode.Dj"
 					@click="removeFromQueue"
 					data-cy="btn-remove-from-queue"
-					:aria-label="$t('video.remove-from-queue')"
+					:aria-label="t`Remove from queue`"
 				>
 					<Spinner v-if="isLoadingAdd" class="size-4" />
 					<Icon
@@ -115,7 +122,7 @@
 							variant="ghost"
 							size="icon"
 							data-cy="btn-menu"
-							:aria-label="$t('video.more-actions')"
+							:aria-label="t`More actions`"
 						>
 							<Icon :icon="mdiDotsVertical" class="size-5" />
 						</Button>
@@ -128,14 +135,14 @@
 							data-cy="menu-btn-play-now"
 						>
 							<Icon :icon="mdiPlay" class="size-4" />
-							<span>{{ $t("video.playnow") }}</span>
+							<span><T>Play Now</T></span>
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							@click="showEditDialog = true"
 							data-cy="menu-btn-edit-preview"
 						>
 							<Icon :icon="mdiPencil" class="size-4" />
-							<span>{{ $t("video-queue-item.edit.tooltip") }}</span>
+							<span><T>Edit video settings</T></span>
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							@click="moveToTop"
@@ -147,7 +154,7 @@
 							data-cy="menu-btn-move-to-top"
 						>
 							<Icon :icon="mdiSortDescending" class="size-4" />
-							<span>{{ $t("video-queue-item.play-next") }}</span>
+							<span><T>Play Next</T></span>
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							@click="moveToBottom"
@@ -155,7 +162,7 @@
 							data-cy="menu-btn-move-to-bottom"
 						>
 							<Icon :icon="mdiSortAscending" class="size-4" />
-							<span>{{ $t("video-queue-item.play-last") }}</span>
+							<span><T>Play Last</T></span>
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							v-if="isPreview && store.state.room.queueMode === QueueMode.Dj"
@@ -165,7 +172,7 @@
 							<Icon v-if="hasError" :icon="mdiExclamation" class="size-4" />
 							<Icon v-else-if="hasBeenAdded" :icon="mdiCheckBold" class="size-4" />
 							<Icon v-else :icon="mdiPlus" class="size-4" />
-							<span>{{ $t("common.add") }}</span>
+							<span><T>Add</T></span>
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							@click="removeFromQueue"
@@ -173,7 +180,7 @@
 							data-cy="menu-btn-remove-from-queue"
 						>
 							<Icon :icon="mdiTrashCan" class="size-4" />
-							<span>{{ $t("common.remove") }}</span>
+							<span><T>Remove</T></span>
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
@@ -183,12 +190,12 @@
 			<DialogContent class="max-w-[480px] sm:max-w-[480px]">
 				<DialogHeader>
 					<DialogTitle class="font-display text-2xl tracking-wide">
-						{{ $t("video-queue-item.edit.title") }}
+						<T>Edit video</T>
 					</DialogTitle>
 				</DialogHeader>
 				<Field>
 					<FieldLabel for="edit-subtitle-url">
-						{{ $t("video-queue-item.edit.subtitle-url") }}
+						<T>Subtitle URL (.vtt, .ass)</T>
 					</FieldLabel>
 					<Input
 						id="edit-subtitle-url"
@@ -198,16 +205,16 @@
 						data-cy="edit-subtitle-url"
 					/>
 					<FieldDescription>
-						{{ $t("video-queue-item.edit.subtitle-url-supported-services") }}
+						<T>Supported services: direct, googledrive</T>
 					</FieldDescription>
 				</Field>
 				<DialogFooter>
 					<Button variant="ghost" @click="showEditDialog = false" data-cy="edit-cancel">
-						{{ $t("common.cancel") }}
+						<T>Cancel</T>
 					</Button>
 					<Button :disabled="isLoadingEdit" @click="saveEdit" data-cy="edit-save">
 						<Spinner v-if="isLoadingEdit" class="size-4" />
-						{{ $t("common.save") }}
+						<T>Save</T>
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -257,7 +264,7 @@ import { QueueMode } from "ott-common/models/types";
 import { useStore } from "@/store";
 import toast from "@/util/toast";
 import placeholderUrl from "@/assets/placeholder.svg";
-import { useI18n } from "vue-i18n";
+import { T, Var, useGT } from "gt-vue";
 import axios, { type AxiosResponse } from "axios";
 import { useRoomApi } from "@/util/roomapi";
 import { useConnection } from "@/plugins/connection";
@@ -275,7 +282,7 @@ const props = defineProps<VideoQueueItemProps>();
 
 const { item, index } = toRefs(props);
 const store = useStore();
-const { t } = useI18n();
+const t = useGT();
 const roomapi = useRoomApi(useConnection());
 const granted = useGrants();
 
@@ -347,7 +354,7 @@ async function saveEdit() {
 			showEditDialog.value = false;
 			toast.add({
 				style: ToastStyle.Success,
-				content: t("video-queue-item.messages.video-updated").toString(),
+				content: t`Video updated`,
 				duration: 5000,
 			});
 		} catch (e) {
@@ -372,7 +379,7 @@ async function addToQueue() {
 		hasBeenAdded.value = true;
 		toast.add({
 			style: ToastStyle.Success,
-			content: t("video-queue-item.messages.video-added").toString(),
+			content: t`Video added`,
 			duration: 5000,
 		});
 	} catch (e) {
@@ -397,7 +404,7 @@ async function removeFromQueue() {
 		hasError.value = !resp.data.success;
 		toast.add({
 			style: ToastStyle.Success,
-			content: t("video-queue-item.messages.video-removed").toString(),
+			content: t`Video removed`,
 			duration: 5000,
 		});
 	} catch (e) {
