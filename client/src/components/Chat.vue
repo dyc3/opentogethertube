@@ -54,6 +54,7 @@
 					@keydown="onInputKeyDown"
 					v-model="inputValue"
 					autocomplete="off"
+					enterkeyhint="send"
 					ref="chatInput"
 					@blur="deactivateOnBlur && setActivated(false)"
 					data-cy="chat-input"
@@ -187,8 +188,15 @@ function enforceStickToBottom() {
 }
 
 function onInputKeyDown(e: KeyboardEvent): void {
+	// Enter/Escape belong to the IME while it is composing candidates.
+	if (e.isComposing || e.keyCode === 229) {
+		return;
+	}
 	if (e.key === "Enter") {
 		e.preventDefault();
+		if (e.repeat) {
+			return;
+		}
 		if (inputValue.value.trim() !== "") {
 			roomapi.chat(inputValue.value);
 		}

@@ -46,8 +46,17 @@ export class KeyboardShortcuts {
 	}
 
 	handleKeyDown(event: KeyboardEvent) {
+		// Never steal keys while an IME is composing (e.g. typing pinyin to pick a Chinese
+		// candidate), or when a shortcut was already handled by the focused widget.
+		if (event.defaultPrevented || event.isComposing || event.keyCode === 229) {
+			return;
+		}
 		if (event.target instanceof Element) {
-			if (event.target.nodeName === "INPUT" || event.target.nodeName === "TEXTAREA") {
+			if (
+				event.target.nodeName === "INPUT" ||
+				event.target.nodeName === "TEXTAREA" ||
+				event.target.nodeName === "SELECT"
+			) {
 				return;
 			}
 		}

@@ -20,7 +20,7 @@
 						:placeholder="$t('room.users.set')"
 						:maxlength="USERNAME_LENGTH_MAX"
 						:aria-invalid="!!setUsernameFailureText || undefined"
-						@keydown.enter="onEditNameChange"
+						@keydown="onEditNameKeyDown"
 						@blur="onEditNameChange"
 					/>
 					<Spinner v-if="setUsernameLoading" class="absolute right-2 size-4" />
@@ -192,6 +192,18 @@ function openEditName() {
 			: store.state.username ?? "";
 	}
 	showEditName.value = !showEditName.value;
+}
+
+function onEditNameKeyDown(e: KeyboardEvent) {
+	if (e.isComposing || e.keyCode === 229) {
+		return;
+	}
+	if (e.key === "Enter") {
+		e.preventDefault();
+		if (!e.repeat) {
+			onEditNameChange();
+		}
+	}
 }
 
 async function onEditNameChange() {

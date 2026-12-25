@@ -49,6 +49,28 @@ describe("Chat component", () => {
 		expect(connection.sent).toEqual([expected]);
 	});
 
+	it("ignores Enter while an IME is composing a candidate", async () => {
+		const { wrapper, connection } = mountComponent(Chat);
+		await wrapper.get('[data-cy="chat-activate"]').trigger("click");
+		const input = wrapper.get('[data-cy="chat-input"]');
+		await input.setValue("nihao");
+		await input.trigger("keydown", { key: "Enter", isComposing: true });
+		expect(connection.sent).toEqual([]);
+		expect((input.element as HTMLInputElement).value).toBe("nihao");
+
+		// Safari can report keyCode 229 with isComposing false for the candidate-confirming Enter.
+		await input.trigger("keydown", { key: "Enter", isComposing: false, keyCode: 229 });
+		expect(connection.sent).toEqual([]);
+
+		await input.trigger("keydown", { key: "Enter" });
+		expect(connection.sent).toEqual([
+			{
+				action: "req",
+				request: { type: RoomRequestType.ChatRequest, text: "nihao" },
+			},
+		]);
+	});
+
 	it("does not send empty or escaped messages", async () => {
 		const { wrapper, connection } = mountComponent(Chat);
 		await wrapper.get('[data-cy="chat-activate"]').trigger("click");

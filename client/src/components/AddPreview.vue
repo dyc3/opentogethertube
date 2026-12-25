@@ -394,16 +394,23 @@ function onInputAddPreviewChange() {
 	highlightedAddPreviewItem.value = undefined;
 	requestAddPreviewDebounced();
 }
-function onInputAddPreviewKeyDown(e) {
-	if (e.keyCode === 13) {
+function onInputAddPreviewKeyDown(e: KeyboardEvent) {
+	// While an IME is composing, Enter confirms a candidate instead of submitting a search.
+	if (e.isComposing || e.keyCode === 229) {
+		return;
+	}
+	if (e.key === "Enter" || e.keyCode === 13) {
 		e.preventDefault();
+		if (e.repeat) {
+			return;
+		}
 	}
 
 	if (_.trim(inputAddPreview.value).length === 0 || isAddPreviewInputUrl.value) {
 		return;
 	}
 
-	if (e.keyCode === 13 && videos.value.length === 0) {
+	if ((e.key === "Enter" || e.keyCode === 13) && videos.value.length === 0) {
 		requestAddPreviewExplicit();
 	}
 }

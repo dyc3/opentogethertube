@@ -93,6 +93,22 @@ describe("KeyboardShortcuts", () => {
 		},
 	);
 
+	it("should ignore shortcuts while an IME is composing", () => {
+		const shortcuts = new KeyboardShortcuts();
+		const binding = { code: "KeyM" };
+		const action = vi.fn();
+
+		shortcuts.bind(binding, action);
+		shortcuts.handleKeyDown(new KeyboardEvent("keydown", { code: "KeyM", isComposing: true }));
+		shortcuts.handleKeyDown(
+			new KeyboardEvent("keydown", { code: "KeyM", keyCode: 229 } as KeyboardEventInit),
+		);
+		expect(action).not.toHaveBeenCalled();
+
+		shortcuts.handleKeyDown(new KeyboardEvent("keydown", { code: "KeyM" }));
+		expect(action).toHaveBeenCalledTimes(1);
+	});
+
 	it("should automatically unbind keys when the calling component is unmounted", () => {
 		const shortcuts = new KeyboardShortcuts();
 		const binding = { code: "KeyA" };

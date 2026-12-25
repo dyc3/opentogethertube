@@ -64,6 +64,25 @@ describe("AddPreview component", () => {
 		expect(wrapper.findAll(".video")).toHaveLength(1);
 	});
 
+	it("does not submit a search while an IME is composing", async () => {
+		const { wrapper, store } = mountComponent(AddPreview);
+		store.state.production = true;
+		await wrapper.vm.$nextTick();
+		const input = wrapper.get('[data-cy="add-preview-input"]');
+		await input.setValue("foo");
+		await input.trigger("keydown", { key: "Enter", isComposing: true });
+		await flush();
+		expect(API.get).not.toHaveBeenCalled();
+
+		await input.trigger("keydown", { key: "Enter", isComposing: false, keyCode: 229 });
+		await flush();
+		expect(API.get).not.toHaveBeenCalled();
+
+		await input.trigger("keydown", { key: "Enter" });
+		await flush();
+		expect(API.get).toHaveBeenCalledWith("/data/previewAdd?input=foo");
+	});
+
 	it("does not show test videos in prod environment", async () => {
 		const { wrapper, store } = mountComponent(AddPreview);
 		store.state.production = true;
