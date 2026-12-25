@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import DirectVideoAdapter from "../../../services/direct.js";
 import { FfprobeStrategy } from "../../../ffprobe.js";
 import fs from "node:fs";
@@ -134,6 +134,35 @@ describe("Direct", () => {
 				id: url,
 				title: "Foo: The Movie",
 				length: 69420,
+			});
+		});
+
+		describe("custom manifests", () => {
+			afterEach(() => {
+				vi.unstubAllGlobals();
+			});
+
+			it("Resolves relative URLs against the manifest's URL", async () => {
+				const link = "https://example.com/media/manifest.json";
+				vi.stubGlobal(
+					"fetch",
+					vi.fn().mockResolvedValue({
+						ok: true,
+						json: async () => ({
+							title: "Relative",
+							duration: 9.5,
+							thumbnail: "thumb.jpg",
+							sources: [{ url: "video.mp4", contentType: "video/mp4", quality: 720 }],
+						}),
+					}),
+				);
+
+				expect(await adapter.fetchVideoInfo(link)).toMatchObject({
+					id: link,
+					title: "Relative",
+					length: 10,
+					thumbnail: "https://example.com/media/thumb.jpg",
+				});
 			});
 		});
 	});

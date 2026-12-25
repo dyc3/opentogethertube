@@ -36,6 +36,7 @@ import jassubWorkerUrl from "jassub/dist/worker/worker.js?worker&url";
 import jassubWasmUrl from "jassub/dist/wasm/jassub-worker.wasm?url";
 import jassubModernWasmUrl from "jassub/dist/wasm/jassub-worker-modern.wasm?url";
 import type { CaptionTrack, VideoTrack } from "@/models/media-tracks";
+import { resolveManifestUrls } from "ott-common/custom-media.js";
 import type { CustomMediaManifest } from "ott-common/models/zod-schemas.js";
 import { getSubtitleFormatFromUrl, type SubtitleFormat } from "ott-common/subtitles.js";
 import type {
@@ -401,7 +402,10 @@ async function loadVideoSource() {
 				emit("error");
 				return;
 			}
-			manifest.value = (await response.json()) as CustomMediaManifest;
+			manifest.value = resolveManifestUrls(
+				(await response.json()) as CustomMediaManifest,
+				videoUrl.value,
+			);
 		} catch (e) {
 			console.error("DirectPlayer: failed to fetch manifest:", e);
 			emit("error");

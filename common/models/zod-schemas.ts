@@ -139,8 +139,17 @@ const CUSTOM_MEDIA_SOURCE_CONTENT_TYPES = [
 	// "audio/ogg",
 ] as const;
 
+// Accepts absolute URLs, and relative URLs to be resolved against the manifest's own URL.
+// The base used here is only a placeholder to check that the value can be resolved.
+const manifestUrl = (message: string) =>
+	z
+		.string()
+		.trim()
+		.min(1, message)
+		.refine(url => URL.canParse(url, "https://example.com"), message);
+
 const CustomMediaSourceSchema = z.object({
-	url: z.string().url("source url must be a valid URL"),
+	url: manifestUrl("source url must be a valid URL"),
 	contentType: z.enum(CUSTOM_MEDIA_SOURCE_CONTENT_TYPES, {
 		errorMap: () => ({
 			message: `contentType must be one of: ${CUSTOM_MEDIA_SOURCE_CONTENT_TYPES.join(", ")}`,
@@ -170,7 +179,7 @@ const CustomMediaSourceSchema = z.object({
 // });
 
 const CustomMediaTextTrackSchema = z.object({
-	url: z.string().url("text track url must be a valid URL"),
+	url: manifestUrl("text track url must be a valid URL"),
 	contentType: z.enum(["text/vtt", "text/x-ssa"], {
 		invalid_type_error: "contentType must be text/vtt or text/x-ssa",
 	}),
@@ -197,7 +206,7 @@ export const CustomMediaManifestSchema = z.object({
 		.nonnegative("duration must be non-negative")
 		.finite("duration must be finite"),
 	live: z.boolean().optional().default(false),
-	thumbnail: z.string().url("thumbnail must be a valid URL").optional(),
+	thumbnail: manifestUrl("thumbnail must be a valid URL").optional(),
 	sources: z.array(CustomMediaSourceSchema).min(1, "at least one source is required"),
 	// audioTracks: z.array(CustomMediaAudioTrackSchema).optional(),
 	textTracks: z.array(CustomMediaTextTrackSchema).optional(),
