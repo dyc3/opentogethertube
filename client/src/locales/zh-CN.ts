@@ -45,7 +45,7 @@ export default {
 			eyebrow: "正在上映 · 无需注册",
 			title: "好电影，一起看。",
 			description:
-				"把链接发给朋友，一起播放、暂停，边看边聊。",
+				"实时同步播放。可选投票系统。\n深色主题。无需注册。完全开源。\n一起看视频从未如此简单。",
 			btns: {
 				create: "@:nav.create.title",
 				browse: "浏览房间",
@@ -61,7 +61,7 @@ export default {
 			link: "更多平台即将支持",
 		},
 		features: {
-			title: "房间里还能做什么",
+			title: "核心功能",
 			"synchronized-playback": {
 				title: "同步播放",
 				text: "你点击播放，房间里的所有人都会同步播放。\n就是这么简单。",
@@ -89,8 +89,7 @@ export default {
 		},
 		support: {
 			title: "支持开发",
-			description1:
-				"没有贡献者和像你一样的支持者，OpenTogetherTube 就无法存在。",
+			description1: "没有贡献者和像你一样的支持者，OpenTogetherTube 就无法存在。",
 			description2:
 				"你可以通过贡献想法或代码参与开发，也可以通过成为赞助者来支持我们。所有捐款都用于支付托管费用、开发 OpenTogetherTube，并保持 OpenTogetherTube 无广告。",
 			how: "我能帮什么忙？",
@@ -99,8 +98,7 @@ export default {
 		},
 	},
 	footer: {
-		disclaimer:
-			"免责声明：OpenTogetherTube 项目与 TogetherTube 及 Watch2Gether 无关。",
+		disclaimer: "免责声明：OpenTogetherTube 项目与 TogetherTube 及 Watch2Gether 无关。",
 		"made-in": "美国制造",
 		"thanks-to": "特别鸣谢",
 		"privacy-policy": "隐私政策",
@@ -126,7 +124,7 @@ export default {
 		account: "账户",
 		faq: "常见问题",
 		bug: "报告 Bug",
-		support: "支持上游开发",
+		support: "支持我！",
 		login: "登录",
 		"link-discord": "关联 Discord",
 		logout: "登出",
@@ -254,8 +252,7 @@ export default {
 		"remove-from-queue": "从队列移除",
 		"more-actions": "更多操作",
 		playnow: "立即播放",
-		"playnow-explanation":
-			"立即播放此视频，并将当前视频置于队列顶部。",
+		"playnow-explanation": "立即播放此视频，并将当前视频置于队列顶部。",
 		"no-video": "没有正在播放的视频。",
 		"no-video-text": "点击下方的“添加”来添加视频。",
 	},
@@ -286,8 +283,7 @@ export default {
 		messages: {
 			"unknown-status": "添加预览响应的未知状态：{status}。",
 			"unknown-error": "获取添加预览时发生未知错误。请稍后重试。",
-			"failed-to-get-add-preview":
-				"获取添加预览失败。这可能是个 Bug，请查看控制台了解详情。",
+			"failed-to-get-add-preview": "获取添加预览失败。这可能是个 Bug，请查看控制台了解详情。",
 			"failed-to-all-videos": "添加所有视频失败：{message}",
 		},
 		"adapter-selector": {
@@ -306,8 +302,7 @@ export default {
 		"export-hint": "复制并粘贴此文本到“添加”标签页，即可恢复此队列。",
 		restore: "你想恢复上一个队列中的视频吗？",
 		"restore-queue": "恢复队列？",
-		"restore-queue-hint":
-			"这是上次该房间活跃时队列中的内容。你想恢复它吗？",
+		"restore-queue-hint": "这是上次该房间活跃时队列中的内容。你想恢复它吗？",
 	},
 	"video-queue-item": {
 		experimental: "此服务为实验性支持！预计会经常出问题。",
@@ -334,15 +329,13 @@ export default {
 		unlisted: "@:create-room-form.unlisted",
 		"queue-mode": "@:create-room-form.queue-mode",
 		manual: "@:create-room-form.manual",
-		"manual-hint":
-			"默认的常规行为，符合你的预期。你可以手动重新排列队列中的项目。",
+		"manual-hint": "默认的常规行为，符合你的预期。你可以手动重新排列队列中的项目。",
 		vote: "@:common.vote",
 		"vote-hint": "得票最高的视频将被下一个播放。",
 		loop: "循环",
 		"loop-hint": "视频结束时，把它放到队列末尾。",
 		dj: "DJ",
-		"dj-hint":
-			"视频结束时，从头开始播放同一视频。适合循环播放背景音乐。",
+		"dj-hint": "视频结束时，从头开始播放同一视频。适合循环播放背景音乐。",
 		"auto-skip-text": "使用 SponsorBlock 数据自动跳过不需要的视频片段。",
 		"auto-skip-text-sponsor": "赞助",
 		"auto-skip-text-intro": "片头",
@@ -401,28 +394,24 @@ export default {
 		username: "用户名",
 		password: "密码",
 		"retype-password": "再次输入密码",
-		"email-optional":
-			"可选。提供邮箱后，如果你忘记密码，可以用它恢复账户。",
+		"email-optional": "可选。提供邮箱后，如果你忘记密码，可以用它恢复账户。",
 		rules: {
 			"email-required": "邮箱为必填项",
 			"valid-email": "必须是有效的邮箱",
 			"username-required": "用户名为必填项",
 			"username-length": "用户名长度必须在 1 到 {length} 个字符之间",
 			"password-required": "密码为必填项",
-			"password-length": "密码至少 8 位，且需包含小写字母、大写字母、数字、特殊字符中的至少 2 种",
+			"password-length":
+				"密码至少 10 位，且需包含小写字母、大写字母、数字、特殊字符中的至少 2 种",
 			"retype-password": "请再次输入你的密码",
 			"passwords-match": "两次输入的密码必须一致",
 		},
 		errors: {
-			"something-weird-happened":
-				"发生了奇怪的事情，但你可能已经登录了？刷新页面看看。",
-			"login-failed-noserver":
-				"登录失败，但服务器没有说明原因。请将此报告为 Bug。",
+			"something-weird-happened": "发生了奇怪的事情，但你可能已经登录了？刷新页面看看。",
+			"login-failed-noserver": "登录失败，但服务器没有说明原因。请将此报告为 Bug。",
 			"login-failed": "登录失败，我也不知道为什么。请将此报告为 Bug。",
-			"register-failed-noserver":
-				"注册失败，但服务器没有说明原因。请将此报告为 Bug。",
-			"register-failed":
-				"注册失败，我也不知道为什么。请检查控制台并将此报告为 Bug。",
+			"register-failed-noserver": "注册失败，但服务器没有说明原因。请将此报告为 Bug。",
+			"register-failed": "注册失败，我也不知道为什么。请检查控制台并将此报告为 Bug。",
 			"in-use": "已被使用。",
 		},
 		"change-password": {
@@ -464,8 +453,8 @@ export default {
 				"set-visibility": "修改房间可见性",
 				"set-queue-mode": "修改队列模式",
 				"set-permissions": {
-					"for-moderator": "修改管理员的权限",
-					"for-trusted-users": "修改信任用户的权限",
+					"for-moderator": "修改协管员的权限",
+					"for-trusted-users": "修改受信任用户的权限",
 					"for-all-registered-users": "修改注册用户的权限",
 					"for-all-unregistered-users": "修改未注册用户的权限",
 				},
@@ -474,10 +463,10 @@ export default {
 			"manage-users": {
 				"promote-admin": "将用户提升为管理员",
 				"demote-admin": "降级管理员",
-				"promote-moderator": "将用户提升为版主",
-				"demote-moderator": "降级版主",
-				"promote-trusted-user": "将用户提升为信任用户",
-				"demote-trusted-user": "降级信任用户",
+				"promote-moderator": "将用户提升为协管员",
+				"demote-moderator": "降级协管员",
+				"promote-trusted-user": "将用户提升为受信任用户",
+				"demote-trusted-user": "降级受信任用户",
 				kick: "踢出用户",
 			},
 		},
@@ -489,10 +478,8 @@ export default {
 		"room-layout": "房间布局",
 		theme: "主题",
 		"audio-boost": "音频增强",
-		"audio-boost-hint":
-			"将支持的非 iframe 播放器的音频增强至 300%。音效不受影响。",
-		"audio-boost-unsupported":
-			"当前播放器不支持音频增强。音效不受影响。",
+		"audio-boost-hint": "将支持的非 iframe 播放器的音频增强至 300%。音效不受影响。",
+		"audio-boost-unsupported": "当前播放器不支持音频增强。音效不受影响。",
 		"sfx-enable": "新消息提示音",
 		"sfx-volume": "提示音音量",
 		"room-settings": "默认房间设置",
@@ -508,8 +495,7 @@ export default {
 			[OttWebsocketError.UNKNOWN]: "@:connect-overlay.dc-reasons.unknown",
 			[OttWebsocketError.ROOM_NOT_FOUND]: "房间不存在或已关闭。",
 			[OttWebsocketError.ROOM_UNLOADED]: "房间因长时间无人而关闭。",
-			[OttWebsocketError.MISSING_TOKEN]:
-				"登录状态已失效。请刷新页面后重试。",
+			[OttWebsocketError.MISSING_TOKEN]: "登录状态已失效。请刷新页面后重试。",
 			[OttWebsocketError.KICKED]: "你被房主或管理员踢出了房间。",
 			unknown: "连接被中断，可能是网络波动或服务端重启。可以尝试重新连接，或刷新页面。",
 		},
