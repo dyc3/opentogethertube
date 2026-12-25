@@ -2,22 +2,7 @@ import childProcess from "node:child_process";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
-import { createLogger, defineConfig, searchForWorkspaceRoot } from "vite";
-
-const logger = createLogger();
-const warn = logger.warn;
-
-logger.warn = (message, options) => {
-	// HACK: dashjs publishes an ESM entry with CommonJS wrapper code that floods build output.
-	if (
-		message.includes("COMMONJS_VARIABLE_IN_ESM") &&
-		message.includes("dashjs/dist/modern/esm/dash.all.min.js")
-	) {
-		return;
-	}
-
-	warn(message, options);
-};
+import { defineConfig, searchForWorkspaceRoot } from "vite";
 
 function gitCommit() {
 	if (process.env.GIT_COMMIT) {
@@ -34,7 +19,6 @@ function gitCommit() {
 }
 // https://vitejs.dev/config/
 export default defineConfig({
-	customLogger: logger,
 	define: {
 		__COMMIT_HASH__: JSON.stringify(gitCommit()),
 	},
