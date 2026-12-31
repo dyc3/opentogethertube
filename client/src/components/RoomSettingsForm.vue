@@ -3,7 +3,7 @@
 		<form @submit.prevent="submitRoomSettings">
 			<FieldGroup>
 				<Field>
-					<FieldLabel for="rs-title">{{ $t("room-settings.title") }}</FieldLabel>
+					<FieldLabel for="rs-title"><T>Title</T></FieldLabel>
 					<Input
 						id="rs-title"
 						v-model="settings.title.value"
@@ -13,7 +13,7 @@
 				</Field>
 				<Field>
 					<FieldLabel for="rs-description">
-						{{ $t("room-settings.description") }}
+						<T>Description</T>
 					</FieldLabel>
 					<Textarea
 						id="rs-description"
@@ -23,7 +23,7 @@
 					/>
 				</Field>
 				<Field>
-					<FieldLabel>{{ $t("room-settings.visibility") }}</FieldLabel>
+					<FieldLabel><T>Visibility</T></FieldLabel>
 					<Select
 						v-model="settings.visibility.value"
 						v-model:open="visibilityMenuOpen"
@@ -34,16 +34,16 @@
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem :value="Visibility.Public">
-								{{ $t("room-settings.public") }}
+								<T>Public</T>
 							</SelectItem>
 							<SelectItem :value="Visibility.Unlisted">
-								{{ $t("room-settings.unlisted") }}
+								<T>Unlisted</T>
 							</SelectItem>
 						</SelectContent>
 					</Select>
 				</Field>
 				<Field>
-					<FieldLabel>{{ $t("room-settings.queue-mode") }}</FieldLabel>
+					<FieldLabel><T>Queue Mode</T></FieldLabel>
 					<Select
 						v-model="settings.queueMode.value"
 						:disabled="!granted('configure-room.set-queue-mode')"
@@ -77,7 +77,7 @@
 					v-model="settings.autoSkipSegmentCategories.value"
 				/>
 				<Field>
-					<FieldLabel>{{ $t("room-settings.restore-queue") }}</FieldLabel>
+					<FieldLabel><T>Restore the queue when the room is loaded</T></FieldLabel>
 					<Select
 						v-model="settings.restoreQueueBehavior.value"
 						:disabled="!granted('configure-room.other')"
@@ -87,13 +87,13 @@
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem :value="BehaviorOption.Always">
-								{{ $t(`behavior.${BehaviorOption.Always}`) }}
+								<T>Always</T>
 							</SelectItem>
 							<SelectItem :value="BehaviorOption.Prompt">
-								{{ $t(`behavior.${BehaviorOption.Prompt}`) }}
+								<T>Prompt</T>
 							</SelectItem>
 							<SelectItem :value="BehaviorOption.Never">
-								{{ $t(`behavior.${BehaviorOption.Never}`) }}
+								<T>Never</T>
 							</SelectItem>
 						</SelectContent>
 					</Select>
@@ -106,7 +106,7 @@
 						data-cy="input-vote-skip"
 					/>
 					<Label for="rs-vote-skip" class="cursor-pointer">
-						{{ $t("room-settings.enable-vote-skip") }}
+						<T>Enable vote skip</T>
 					</Label>
 				</div>
 				<PermissionsEditor
@@ -115,13 +115,13 @@
 					:current-role="store.getters['users/self']?.role ?? Role.Owner"
 				/>
 				<p v-else-if="!store.state.room.hasOwner" class="text-sm text-muted-foreground">
-					{{ $t("room-settings.room-needs-owner") }}
+					<T>This room needs an owner before permissions can be modified.</T>{{ " " }}
 					<span v-if="!store.state.user">
-						{{ $t("room-settings.login-to-claim") }}
+						<T>Log in to claim this room.</T>
 					</span>
 				</p>
 				<p v-else class="text-sm text-muted-foreground">
-					{{ $t("room-settings.arent-able-to-modify-permissions") }}
+					<T>You aren't able to modify permissions in this room.</T>
 				</p>
 			</FieldGroup>
 			<div class="submit flex flex-col gap-3 pt-4">
@@ -147,7 +147,7 @@
 					data-cy="save"
 				>
 					<Spinner v-if="isLoadingRoomSettings" class="size-4" />
-					{{ $t("common.save") }}
+					<T>Save</T>
 				</Button>
 			</div>
 		</form>
@@ -161,13 +161,8 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+import { SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Select from "@/components/ui/select/Select.vue";
 import { Spinner } from "@/components/ui/spinner";
 import _ from "lodash";
 import PermissionsEditor from "@/components/PermissionsEditor.vue";
@@ -184,7 +179,7 @@ import { Grants } from "ott-common/permissions";
 import toast from "@/util/toast";
 import { type Ref, computed, onMounted, reactive, ref, toRefs } from "vue";
 import { useStore } from "@/store";
-import { useI18n } from "vue-i18n";
+import { T, useGT } from "gt-vue";
 import type { OttApiResponseGetRoom } from "ott-common/models/rest-api";
 import { useGrants } from "./composables/grants";
 import { useRoute } from "vue-router";
@@ -193,7 +188,7 @@ import { watchDebounced } from "@vueuse/core";
 import AutoSkipSegmentSettings from "./AutoSkipSegmentSettings.vue";
 
 const store = useStore();
-const { t } = useI18n();
+const t = useGT();
 const granted = useGrants();
 const route = useRoute();
 
@@ -207,23 +202,23 @@ function openVisibilityMenu() {
 const queueModeOptions = computed(() => [
 	{
 		value: QueueMode.Manual,
-		label: t("room-settings.manual"),
-		hint: t("room-settings.manual-hint"),
+		label: t`Manual`,
+		hint: t`Default normal behavior, works how you would expect it to. You can manually reorder items in the queue.`,
 	},
 	{
 		value: QueueMode.Vote,
-		label: t("room-settings.vote"),
-		hint: t("room-settings.vote-hint"),
+		label: t`Vote`,
+		hint: t`The highest voted video gets played next.`,
 	},
 	{
 		value: QueueMode.Loop,
-		label: t("room-settings.loop"),
-		hint: t("room-settings.loop-hint"),
+		label: t`Loop`,
+		hint: t`When the video ends, put it at the end of the queue.`,
 	},
 	{
 		value: QueueMode.Dj,
-		label: t("room-settings.dj"),
-		hint: t("room-settings.dj-hint"),
+		label: t`DJ`,
+		hint: t`When the video ends, start the same video from the beginning. Good for looping background music.`,
 	},
 ]);
 
@@ -287,7 +282,7 @@ async function loadRoomSettings() {
 	} catch (err) {
 		console.error(err);
 		toast.add({
-			content: t("room-settings.load-failed"),
+			content: t`Failed to load room settings.`,
 			duration: 5000,
 			style: ToastStyle.Error,
 		});
@@ -327,7 +322,7 @@ async function submitRoomSettings() {
 		);
 		toast.add({
 			style: ToastStyle.Success,
-			content: t("room-settings.settings-applied").toString(),
+			content: t`Settings applied`,
 			duration: 4000,
 		});
 		dirtySettings.value = [];
@@ -345,14 +340,13 @@ async function submitRoomSettings() {
 async function claimOwnership() {
 	isLoadingRoomSettings.value = true;
 	try {
-		await API.patch(`/room/${route.params.roomId ?? store.state.room.name}`, {
+		const room = String(route.params.roomId ?? store.state.room.name);
+		await API.patch(`/room/${room}`, {
 			claim: true,
 		});
 		toast.add({
 			style: ToastStyle.Success,
-			content: t("room-settings.now-own-the-room", {
-				room: route.params.roomId ?? store.state.room.name,
-			}).toString(),
+			content: t`You now own the room ${{ room }}.`,
 			duration: 4000,
 		});
 	} catch (e) {

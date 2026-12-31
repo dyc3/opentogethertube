@@ -2,32 +2,44 @@
 	<div class="flex flex-col gap-4">
 		<div class="flex flex-col gap-1 text-sm text-muted-foreground">
 			<h3 class="font-display text-2xl tracking-wide text-foreground">
-				{{ $t("permissions-editor.title") }}
+				<T>Permissions Editor</T>
 			</h3>
-			<p>{{ $t("permissions-editor.text1") }}</p>
-			<p>{{ $t("permissions-editor.text2") }}</p>
+			<p>
+				<T
+					>All permissions granted to less privileged users are automatically granted to
+					more privileged users.</T
+				>
+			</p>
+			<p>
+				<T
+					>Administrators are granted everything. Room owner is automatically
+					Administrator, and can't be demoted.</T
+				>
+			</p>
 			<p class="label-mono text-primary">
-				{{ $t("permissions-editor.viewing-as") }}: {{ $t(`roles.${currentRole}`) }}
+				<T>Viewing as</T>: {{ m(roleMessages[currentRole]) }}
 			</p>
 		</div>
 		<div class="overflow-x-auto rounded-lg border">
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead scope="col">{{ $t("permissions-editor.permission") }}</TableHead>
+						<TableHead scope="col"><T>Permission</T></TableHead>
 						<TableHead scope="col">{{
-							$t(`roles.${Role.UnregisteredUser}`)
+							m(roleMessages[Role.UnregisteredUser])
 						}}</TableHead>
-						<TableHead scope="col">{{ $t(`roles.${Role.RegisteredUser}`) }}</TableHead>
-						<TableHead scope="col">{{ $t(`roles.${Role.TrustedUser}`) }}</TableHead>
-						<TableHead scope="col">{{ $t(`roles.${Role.Moderator}`) }}</TableHead>
-						<TableHead scope="col">{{ $t(`roles.${Role.Administrator}`) }}</TableHead>
+						<TableHead scope="col">{{
+							m(roleMessages[Role.RegisteredUser])
+						}}</TableHead>
+						<TableHead scope="col">{{ m(roleMessages[Role.TrustedUser]) }}</TableHead>
+						<TableHead scope="col">{{ m(roleMessages[Role.Moderator]) }}</TableHead>
+						<TableHead scope="col">{{ m(roleMessages[Role.Administrator]) }}</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
 					<TableRow v-for="item in permissions" :key="item.name">
 						<TableHead scope="row" class="font-mono text-xs whitespace-nowrap">
-							{{ $t(`permissions-editor.permissions.${item.name}`) }}
+							{{ m(permissionMessages[item.name]) }}
 						</TableHead>
 						<TableCell v-for="r in 5" :key="r">
 							<Checkbox
@@ -70,7 +82,11 @@ import { ref, type Ref, toRefs, watch } from "vue";
 import _ from "lodash";
 import { PERMISSIONS, type Permission, Grants } from "ott-common/permissions";
 import { Role } from "ott-common/models/types";
+import { permissionMessages, roleMessages } from "@/messages";
 import { useGrants } from "./composables/grants";
+import { T, useMessages } from "gt-vue";
+
+const m = useMessages();
 
 const model = defineModel<Grants>({ required: true, validator: val => val instanceof Grants });
 const props = withDefaults(

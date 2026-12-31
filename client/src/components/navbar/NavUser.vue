@@ -13,19 +13,19 @@
 		</DropdownMenuTrigger>
 		<DropdownMenuContent align="end" class="w-52">
 			<DropdownMenuItem as-child>
-				<router-link to="/account">{{ $t("nav.account") }}</router-link>
+				<router-link to="/account"><T>Account</T></router-link>
 			</DropdownMenuItem>
 			<DropdownMenuItem v-if="!store.state.user.discordLinked" @click="goLoginDiscord">
-				{{ $t("nav.link-discord") }}
+				<T>Link Discord</T>
 			</DropdownMenuItem>
 			<DropdownMenuSeparator />
 			<DropdownMenuItem class="text-destructive" @click="$emit('logout')">
-				{{ $t("nav.logout") }}
+				<T>Log Out</T>
 			</DropdownMenuItem>
 		</DropdownMenuContent>
 	</DropdownMenu>
 	<Button v-else variant="outline" size="sm" data-cy="user-logged-out" @click="$emit('login')">
-		{{ $t("nav.login") }}
+		<T>Log In</T>
 	</Button>
 </template>
 
@@ -42,6 +42,7 @@ import { Icon } from "@/components/ui/icon";
 import { mdiAccountCircle } from "@mdi/js";
 import { goLoginDiscord } from "@/util/discord";
 import { useStore } from "@/store";
+import { T } from "gt-vue";
 
 defineEmits(["login", "logout"]);
 const store = useStore();

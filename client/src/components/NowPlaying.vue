@@ -6,7 +6,7 @@
 				class="group flex min-w-0 flex-[1_1_16rem] items-center gap-2 rounded-sm px-2 py-1 text-left outline-none hover:bg-surface-2/60 focus-visible:ring-2 focus-visible:ring-ring/60"
 				data-cy="now-playing"
 			>
-				<span class="label-mono shrink-0 text-primary">{{ $t("now-playing.label") }}</span>
+				<span class="label-mono shrink-0 text-primary"><T>Now playing</T></span>
 				<span class="truncate text-sm text-foreground">{{ title }}</span>
 				<Icon
 					:icon="mdiChevronDown"
@@ -40,7 +40,7 @@
 			<p
 				class="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm text-muted-foreground wrap-anywhere"
 			>
-				{{ video.description || $t("now-playing.no-description") }}
+				{{ video.description || t`No description.` }}
 			</p>
 			<div v-if="sourceUrl" class="flex gap-2">
 				<Button as-child variant="outline" size="sm" class="flex-1">
@@ -51,12 +51,12 @@
 						data-cy="now-playing-open-original"
 					>
 						<Icon :icon="mdiOpenInNew" class="size-4" />
-						{{ $t("now-playing.open-original") }}
+						<T>Open original</T>
 					</a>
 				</Button>
 				<Button variant="ghost" size="sm" data-cy="now-playing-copy-link" @click="copyLink">
 					<Icon :icon="copied ? mdiCheck : mdiContentCopy" class="size-4" />
-					{{ copied ? $t("now-playing.link-copied") : $t("now-playing.copy-link") }}
+					{{ copied ? t`Copied` : t`Copy link` }}
 				</Button>
 			</div>
 		</PopoverContent>
@@ -73,6 +73,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { secondsToTimestamp } from "@/util/timestamp";
 import type { QueueItem } from "ott-common/models/video";
 import { buildUrlForQueueItem } from "ott-common/queueexport";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const COPIED_FEEDBACK_DURATION = 2000;
 

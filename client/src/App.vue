@@ -12,7 +12,7 @@
 						variant="ghost"
 						size="icon"
 						class="lg:hidden"
-						:aria-label="$t('common.nav-menu')"
+						:aria-label="t`Navigation menu`"
 						@click="drawer = true"
 					>
 						<Icon :icon="mdiMenu" class="size-6" />
@@ -30,16 +30,16 @@
 
 					<nav v-if="display.lgAndUp.value" class="ml-6 flex items-center gap-1">
 						<Button variant="ghost" size="sm" as-child>
-							<router-link to="/rooms">{{ $t("nav.browse") }}</router-link>
+							<router-link to="/rooms"><T>Browse</T></router-link>
 						</Button>
 						<Button v-if="store.state.user" variant="ghost" size="sm" as-child>
-							<router-link to="/my-rooms">{{ $t("nav.my-rooms") }}</router-link>
+							<router-link to="/my-rooms"><T>My Rooms</T></router-link>
 						</Button>
 						<Button variant="ghost" size="sm" as-child>
 							<a
 								href="https://github.com/dyc3/opentogethertube/discussions/830"
 								target="_blank"
-								>{{ $t("nav.faq") }}</a
+								><T>FAQ</T></a
 							>
 						</Button>
 						<Button variant="ghost" size="sm" as-child>
@@ -48,13 +48,13 @@
 								target="_blank"
 							>
 								<Icon :icon="mdiBug" />
-								{{ $t("nav.bug") }}
+								<T>Report a Bug</T>
 							</a>
 						</Button>
 						<Button variant="ghost" size="sm" as-child>
 							<a href="https://github.com/sponsors/dyc3" target="_blank">
 								<Icon :icon="mdiHeart" class="text-primary" />
-								{{ $t("nav.support") }}
+								<T>Support Me!</T>
 							</a>
 						</Button>
 					</nav>
@@ -66,7 +66,7 @@
 							<DropdownMenuTrigger as-child>
 								<Button variant="marquee" size="sm">
 									<Icon :icon="mdiPlusBox" />
-									{{ $t("nav.create.title") }}
+									<T>Create Room</T>
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end" class="w-72">
@@ -95,10 +95,10 @@
 					</SheetHeader>
 					<nav class="flex flex-col gap-1 px-2">
 						<router-link class="ott-drawer-link" to="/" @click="drawer = false">
-							{{ $t("nav.home") }}
+							<T>Home</T>
 						</router-link>
 						<router-link class="ott-drawer-link" to="/rooms" @click="drawer = false">
-							{{ $t("nav.browse") }}
+							<T>Browse</T>
 						</router-link>
 						<router-link
 							v-if="store.state.user"
@@ -106,20 +106,20 @@
 							to="/my-rooms"
 							@click="drawer = false"
 						>
-							{{ $t("nav.my-rooms") }}
+							<T>My Rooms</T>
 						</router-link>
 						<a
 							class="ott-drawer-link"
 							href="https://github.com/dyc3/opentogethertube/discussions/830"
 							target="_blank"
-							>{{ $t("nav.faq") }}</a
+							><T>FAQ</T></a
 						>
 						<a
 							class="ott-drawer-link"
 							href="https://github.com/dyc3/opentogethertube/issues/new/choose"
 							target="_blank"
 						>
-							<Icon :icon="mdiBug" class="size-4" /> {{ $t("nav.bug") }}
+							<Icon :icon="mdiBug" class="size-4" /> <T>Report a Bug</T>
 						</a>
 						<a
 							class="ott-drawer-link"
@@ -127,7 +127,7 @@
 							target="_blank"
 						>
 							<Icon :icon="mdiHeart" class="size-4 text-primary" />
-							{{ $t("nav.support") }}
+							<T>Support Me!</T>
 						</a>
 						<Separator class="my-2" />
 						<NavCreateRoom
@@ -160,9 +160,7 @@
 			<!-- create room dialog -->
 			<Dialog v-model:open="showCreateRoomForm">
 				<DialogContent class="max-w-xl gap-0 p-0 sm:max-w-xl">
-					<DialogTitle class="sr-only">{{
-						$t("create-room-form.card-title")
-					}}</DialogTitle>
+					<DialogTitle class="sr-only"><T>Create a Permanent Room</T></DialogTitle>
 					<CreateRoomForm
 						@roomCreated="showCreateRoomForm = false"
 						@cancel="showCreateRoomForm = false"
@@ -173,7 +171,7 @@
 			<!-- login dialog -->
 			<Dialog v-model:open="showLogin">
 				<DialogContent class="max-w-xl gap-0 p-0 sm:max-w-xl">
-					<DialogTitle class="sr-only">{{ $t("login-form.login") }}</DialogTitle>
+					<DialogTitle class="sr-only"><T>Log In</T></DialogTitle>
 					<LogInForm @shouldClose="showLogin = false" />
 				</DialogContent>
 			</Dialog>
@@ -185,9 +183,9 @@
 					class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-background/90 backdrop-blur-sm"
 				>
 					<Spinner class="size-12 text-primary" />
-					<p class="label-mono text-muted">{{ $t("nav.create.title") }}…</p>
+					<p class="label-mono text-muted"><T>Create Room</T>…</p>
 					<Button variant="outline" size="lg" @click="cancelRoom">
-						{{ $t("common.cancel") }}
+						<T>Cancel</T>
 					</Button>
 				</div>
 			</Transition>
@@ -219,12 +217,12 @@ import LogInForm from "@/components/LogInForm.vue";
 import NavUser from "@/components/navbar/NavUser.vue";
 import NavCreateRoom from "@/components/navbar/NavCreateRoom.vue";
 import Notifier from "@/components/Notifier.vue";
-import { loadLanguageAsync } from "@/i18n";
 import { createRoomHelper } from "@/util/roomcreator";
 import { useRouter } from "vue-router";
 import logoUrl from "@/assets/logo.svg";
 import { useStore } from "@/store";
 import LocaleSelector from "@/components/navbar/LocaleSelector.vue";
+import { T, useGT, useSetLocale } from "gt-vue";
 
 // biome-ignore lint/style/noVueOptionsApi: TODO: convert to setup
 const App = defineComponent({
@@ -252,8 +250,11 @@ const App = defineComponent({
 		SheetTitle,
 		Spinner,
 		TooltipProvider,
+		T,
 	},
 	setup() {
+		const t = useGT();
+		const setLocale = useSetLocale();
 		const store = useStore();
 		const display = useDisplay();
 
@@ -266,11 +267,6 @@ const App = defineComponent({
 			if (res.data.success) {
 				store.commit("LOGOUT");
 			}
-		};
-
-		const setLocale = async (locale: string) => {
-			await loadLanguageAsync(locale);
-			store.commit("settings/UPDATE", { locale });
 		};
 
 		const cancelRoom = () => {
@@ -326,7 +322,7 @@ const App = defineComponent({
 			fullscreen,
 			display,
 			logout,
-			setLocale,
+			t,
 			cancelRoom,
 			createTempRoom,
 			logoUrl,

@@ -6,12 +6,15 @@ import { CheckIcon } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { SelectItem, SelectItemIndicator, SelectItemText, useForwardProps } from "reka-ui";
 import { cn } from "@/lib/utils";
+import { useLocale } from "gt-vue";
 
 const props = defineProps<SelectItemProps & { class?: HTMLAttributes["class"] }>();
 
 const delegatedProps = reactiveOmit(props, "class");
 
 const forwardedProps = useForwardProps(delegatedProps);
+
+const locale = useLocale();
 </script>
 
 <template>
@@ -33,7 +36,8 @@ const forwardedProps = useForwardProps(delegatedProps);
 			</SelectItemIndicator>
 		</span>
 
-		<SelectItemText>
+		<!-- reka-ui only reads the text for SelectValue on mount, so remount when the locale changes. -->
+		<SelectItemText :key="locale">
 			<slot></slot>
 		</SelectItemText>
 	</SelectItem>

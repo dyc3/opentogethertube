@@ -11,29 +11,33 @@
 					<span
 						class="inline-block size-2 animate-pulse rounded-full bg-primary shadow-[0_0_10px_var(--primary)]"
 					></span>
-					{{ $t("landing.hero.eyebrow") }}
+					<T>Now showing · No sign-up required</T>
 				</span>
 				<h1
 					class="hero-title marquee-flicker ott-text-scanlines"
-					:data-text="$t('landing.hero.title')"
+					:data-text="t`Enjoy Together.`"
 				>
-					{{ $t("landing.hero.title") }}
+					<T>Enjoy Together.</T>
 				</h1>
 				<p class="mt-6 max-w-2xl text-lg text-muted-foreground md:text-xl">
-					{{ $t("landing.hero.description") }}
+					<T
+						>Real-time synchronized playback. Optional voting system. Dark theme. No
+						sign up required. All Open Source. It's never been easier to watch videos
+						together.</T
+					>
 				</p>
 				<div class="mt-10 flex flex-col gap-4 sm:flex-row">
 					<Button variant="default" size="xl" @click="createTempRoom">
 						<Icon :icon="mdiPlay" class="size-5" />
-						{{ $t("landing.hero.btns.create") }}
+						<T>Create Room</T>
 					</Button>
 					<Button variant="marquee" size="xl" as-child>
-						<router-link to="/rooms">{{ $t("landing.hero.btns.browse") }}</router-link>
+						<router-link to="/rooms"><T>Browse Rooms</T></router-link>
 					</Button>
 					<Button variant="marquee" size="xl" as-child>
 						<a href="https://github.com/dyc3/opentogethertube">
 							<Icon :icon="mdiGithub" class="size-5" />
-							{{ $t("landing.hero.btns.source") }}
+							<T>View Source</T>
 						</a>
 					</Button>
 				</div>
@@ -45,26 +49,40 @@
 		<div class="mx-auto max-w-6xl px-6 py-20">
 			<!-- intro -->
 			<section class="mb-24 max-w-3xl">
-				<h2 class="section-title">{{ $t("landing.intro.title") }}</h2>
+				<h2 class="section-title"><T>Remote Watch Parties Just Got a Lot Easier</T></h2>
 				<div class="mt-6 flex flex-col gap-4 text-muted-foreground">
 					<p>
-						<strong class="text-foreground">{{ $t("landing.intro.name") }}</strong>
-						{{ $t("landing.intro.text1") }}
+						<T>
+							<strong class="text-foreground">OpenTogetherTube</strong> is a real-time
+							video synchronization platform. It's easy to use and has no sign up
+							required. Just create a room, add videos and invite your friends. BOOM!
+							You're ready to binge videos with your friends until 3AM.
+						</T>
 					</p>
-					<p>{{ $t("landing.intro.text2") }}</p>
 					<p>
-						{{ $t("landing.intro.text3") }}
-						<a
-							href="https://github.com/dyc3/opentogethertube/labels/service%20support%20request"
-							>{{ $t("landing.intro.link") }}</a
-						>.
+						<T
+							>The original TogetherTube was loved for it's simple interface, and how
+							easy it was to start watching videos right away. OpenTogetherTube aims
+							to be just as easy, and then improve on top of that to make it even
+							better.</T
+						>
+					</p>
+					<p>
+						<T>
+							Currently, you can watch online videos with your friends from Youtube,
+							Vimeo, direct links to .mp4 videos, and
+							<a
+								href="https://github.com/dyc3/opentogethertube/labels/service%20support%20request"
+								>more are on the way</a
+							>.
+						</T>
 					</p>
 				</div>
 			</section>
 
 			<!-- features -->
 			<section class="mb-24">
-				<h2 class="section-title mb-10">{{ $t("landing.features.title") }}</h2>
+				<h2 class="section-title mb-10"><T>Core Features</T></h2>
 				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					<article
 						v-for="(feat, i) in features"
@@ -74,10 +92,10 @@
 					>
 						<Icon :icon="feat.icon" class="size-7 text-primary" />
 						<h3 class="mt-4 text-2xl tracking-wide">
-							{{ $t(`landing.features.${feat.key}.title`) }}
+							{{ m(feat.title) }}
 						</h3>
 						<p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-							{{ $t(`landing.features.${feat.key}.text`) }}
+							{{ m(feat.text) }}
 						</p>
 						<span class="feature-index label-mono">{{
 							String(i + 1).padStart(2, "0")
@@ -89,34 +107,45 @@
 			<!-- support -->
 			<section class="mb-20 grid gap-10 md:grid-cols-2 md:items-center">
 				<div>
-					<h2 class="section-title">{{ $t("landing.support.title") }}</h2>
+					<h2 class="section-title"><T>Support Development</T></h2>
 					<p class="mt-6 text-muted-foreground">
-						<strong class="text-foreground">{{
-							$t("landing.support.description1")
-						}}</strong>
-						{{ $t("landing.support.description2") }}
+						<T>
+							<strong class="text-foreground"
+								>OpenTogetherTube would not be possible without the help of
+								contributors and supporters like you.</strong
+							>
+							Get involved with development by contributing your ideas or code, or
+							show your support by becoming a sponsor. All donations are used to pay
+							for hosting costs, for the development of OpenTogetherTube, and to keep
+							OpenTogetherTube ad-free.
+						</T>
 					</p>
 				</div>
 				<div class="flex flex-col gap-3">
 					<h3 class="text-xl tracking-wide text-muted-foreground">
-						{{ $t("landing.support.how") }}
+						<T>How Can I Help?</T>
 					</h3>
 					<Button variant="default" size="lg" class="w-full" as-child>
 						<a href="https://github.com/sponsors/dyc3" target="_blank">
 							<Icon :icon="mdiHeart" class="size-5" />
-							{{ $t("landing.support.sponsor") }}
+							<T>Become a Sponsor</T>
 						</a>
 					</Button>
 					<Button variant="signal" size="lg" class="w-full" as-child>
 						<a href="https://github.com/dyc3/opentogethertube" target="_blank">
 							<Icon :icon="mdiXml" class="size-5" />
-							{{ $t("landing.support.contribute") }}
+							<T>Contribute</T>
 						</a>
 					</Button>
 				</div>
 			</section>
 
-			<p class="mb-10 text-sm italic text-dim">{{ $t("footer.disclaimer") }}</p>
+			<p class="mb-10 text-sm italic text-dim">
+				<T
+					>Disclaimer: The OpenTogetherTube project is not associated with TogetherTube
+					nor Watch2Gether.</T
+				>
+			</p>
 
 			<AppFooter />
 		</div>
@@ -142,6 +171,10 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 
 import { createRoomHelper } from "@/util/roomcreator";
 import { useStore } from "@/store";
 import AppFooter from "@/components/AppFooter.vue";
+import { T, msg, useGT, useMessages } from "gt-vue";
+
+const t = useGT();
+const m = useMessages();
 
 // Lazy-loaded: pulls in the shaders/three.js bundle as its own chunk so it
 // doesn't bloat the landing page's initial JS. The .hero CSS gradient shows
@@ -185,12 +218,42 @@ onBeforeUnmount(() => {
 const store = useStore();
 
 const features = [
-	{ key: "synchronized-playback", icon: mdiSync },
-	{ key: "permanent-rooms", icon: mdiPin },
-	{ key: "dark-theme", icon: mdiWeatherNight },
-	{ key: "room-permissions", icon: mdiShieldLock },
-	{ key: "voting-system", icon: mdiVote },
-	{ key: "playlist-copying", icon: mdiContentCopy },
+	{
+		key: "synchronized-playback",
+		icon: mdiSync,
+		title: msg`Synchronized Playback`,
+		text: msg`You hit play, and the video plays for everybody in the room. Simple as that.`,
+	},
+	{
+		key: "permanent-rooms",
+		icon: mdiPin,
+		title: msg`Permanent Rooms`,
+		text: msg`You and the squad come here often? Avoid the hastle of sending out a new link every time. Permanent rooms get a custom url that doesn't change.`,
+	},
+	{
+		key: "dark-theme",
+		icon: mdiWeatherNight,
+		title: msg`Dark Theme`,
+		text: msg`Watching Vine compilations late at night? OpenTogetherTube has a dark theme by default so your eyes won't suffer.`,
+	},
+	{
+		key: "room-permissions",
+		icon: mdiShieldLock,
+		title: msg`Room Permissions`,
+		text: msg`Tired of random goofballs joining your room and adding lots of loud videos to your chill lofi hip-hop listening session? Just block them from adding videos.`,
+	},
+	{
+		key: "voting-system",
+		icon: mdiVote,
+		title: msg`Voting System`,
+		text: msg`Can't decide what to watch next? Switch the queue to the vote system and let democracy do what it does best.`,
+	},
+	{
+		key: "playlist-copying",
+		icon: mdiContentCopy,
+		title: msg`Playlist Copying`,
+		text: msg`Add entire playlists or channels to the video queue all at once so you don't have to sit there adding each video to the queue one by one. It's the best way to binge watch that new channel with your friends.`,
+	},
 ];
 
 async function createTempRoom() {

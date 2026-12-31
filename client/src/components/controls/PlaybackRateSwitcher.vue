@@ -5,7 +5,7 @@
 				variant="ghost"
 				size="sm"
 				class="media-control font-mono"
-				:aria-label="$t('room.playback-speed')"
+				:aria-label="t`Playback speed`"
 				:disabled="!supported"
 			>
 				{{ formatPlaybackRate(playbackRate.playbackRate.value) }}
@@ -36,6 +36,9 @@ import { useConnection } from "@/plugins/connection";
 import { useRoomApi } from "@/util/roomapi";
 import { formatPlaybackRate } from "@/util/misc";
 import { usePlaybackRate } from "../composables";
+import { useGT } from "gt-vue";
+
+const t = useGT();
 
 const connection = useConnection();
 const roomApi = useRoomApi(connection);

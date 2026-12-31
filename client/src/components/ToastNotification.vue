@@ -11,9 +11,9 @@
 		></div>
 		<div class="ml-auto flex items-center">
 			<Button variant="ghost" size="sm" v-if="undoable" @click="undo">
-				{{ $t("common.undo") }}
+				<T>Undo</T>
 			</Button>
-			<Button variant="ghost" size="icon-sm" @click="close" :aria-label="$t('common.close')">
+			<Button variant="ghost" size="icon-sm" @click="close" :aria-label="t`Close`">
 				<Icon :icon="mdiClose" class="size-4" />
 			</Button>
 		</div>
@@ -31,6 +31,9 @@ import { API } from "@/common-http";
 import toasts from "@/util/toast";
 import { useStore } from "@/store";
 import ProcessedText from "./ProcessedText.vue";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const props = defineProps<{ toast: Toast; number?: number }>();
 

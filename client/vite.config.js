@@ -35,7 +35,8 @@ export default defineConfig({
 	// },
 	resolve: {
 		alias: {
-			"@": path.resolve(searchForWorkspaceRoot(process.cwd()), "client/src"),
+			// The gt CLI reads this without executing it, so it has to be statically analyzable.
+			"@": path.resolve(__dirname, "src"),
 		},
 	},
 	server: {
@@ -51,5 +52,7 @@ export default defineConfig({
 	envPrefix: ["VITE_", "VUE_APP_", "OTT_"],
 	test: {
 		environment: "jsdom",
+		alias: [{ find: /^gt-vue$/, replacement: "gt-vue/testing" }],
+		setupFiles: ["./tests/unit/setup.ts"],
 	},
 });

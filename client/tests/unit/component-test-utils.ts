@@ -4,7 +4,6 @@ import { defineComponent, h, reactive, type Component } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { afterEach } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { i18n } from "@/i18n";
 import { routes } from "@/router";
 import { buildNewStore, key } from "@/store";
 import { OttRoomConnectionMock, connectionInjectKey } from "@/plugins/connection";
@@ -113,7 +112,7 @@ export function mountComponent(
 		attachTo: root,
 		global: {
 			...options.global,
-			plugins: [[store, key], i18n, router, ...(options.global?.plugins ?? [])],
+			plugins: [[store, key], router, ...(options.global?.plugins ?? [])],
 			provide: {
 				[connectionInjectKey as symbol]: connection,
 				[sfxInjectKey as symbol]: sfx,

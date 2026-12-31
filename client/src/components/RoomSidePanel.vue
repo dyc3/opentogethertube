@@ -5,16 +5,17 @@
 				<TabsList class="w-full">
 					<TabsTrigger value="chat" class="flex-1 gap-2" data-cy="room-panel-chat">
 						<Icon :icon="mdiMessageTextOutline" class="size-4" />
-						{{ $t("chat.title") }}
+						<T>Chat</T>
 						<Badge v-if="unread > 0" class="ml-1" data-cy="room-panel-unread">
-							{{ unread > 99 ? "99+" : $n(unread) }}
+							<template v-if="unread > 99">99+</template>
+							<Num v-else :value="unread" />
 						</Badge>
 					</TabsTrigger>
 					<TabsTrigger value="users" class="flex-1 gap-2" data-cy="room-panel-users">
 						<Icon :icon="mdiAccountMultipleOutline" class="size-4" />
-						{{ $t("room.users.title") }}
+						<T>Users</T>
 						<Badge variant="secondary" class="ml-1">
-							{{ $n(store.state.users.users.size) }}
+							<Num :value="store.state.users.users.size" />
 						</Badge>
 					</TabsTrigger>
 				</TabsList>
@@ -39,6 +40,7 @@ import { Icon } from "@/components/ui/icon";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStore } from "@/store";
 import { chatMessagePast, chatMessageRecent } from "./chat-state";
+import { Num, T } from "gt-vue";
 
 export type RoomSidePanelTab = "chat" | "users";
 

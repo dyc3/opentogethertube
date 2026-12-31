@@ -3,13 +3,13 @@
 		<form @submit.prevent="submit">
 			<CardHeader>
 				<CardTitle>
-					{{ $t("create-room-form.card-title") }}
+					<T>Create a Permanent Room</T>
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
 				<FieldGroup>
 					<Field :data-invalid="showNameError || undefined">
-						<FieldLabel for="crf-name">{{ $t("create-room-form.name") }}</FieldLabel>
+						<FieldLabel for="crf-name"><T>Name</T></FieldLabel>
 						<Input
 							id="crf-name"
 							v-model="options.name"
@@ -19,9 +19,11 @@
 							@blur="touched.name = true"
 						/>
 						<div class="flex justify-between gap-2">
-							<FieldDescription>{{
-								$t("create-room-form.name-hint")
-							}}</FieldDescription>
+							<FieldDescription
+								><T
+									>Used in the room URL. Can't be changed later.</T
+								></FieldDescription
+							>
 							<span class="text-xs text-dim font-mono"
 								>{{ options.name.length }}/32</span
 							>
@@ -35,7 +37,7 @@
 						:aria-expanded="showSettings"
 						@click="showSettings = !showSettings"
 					>
-						<span>{{ $t("room.tabs.settings") }}</span>
+						<span><T>Settings</T></span>
 						<Icon
 							:icon="mdiChevronDown"
 							class="size-4 transition-transform duration-200"
@@ -46,61 +48,48 @@
 					<Transition name="ott-expand">
 						<div v-if="showSettings" class="flex flex-col gap-5 overflow-hidden">
 							<Field>
-								<FieldLabel for="crf-title">{{
-									$t("create-room-form.title")
-								}}</FieldLabel>
+								<FieldLabel for="crf-title"><T>Title</T></FieldLabel>
 								<Input id="crf-title" v-model="options.title" />
-								<FieldDescription>{{
-									$t("create-room-form.title-hint")
-								}}</FieldDescription>
+								<FieldDescription><T>Optional</T></FieldDescription>
 							</Field>
 							<Field>
-								<FieldLabel for="crf-desc">{{
-									$t("create-room-form.description")
-								}}</FieldLabel>
+								<FieldLabel for="crf-desc"><T>Description</T></FieldLabel>
 								<Input id="crf-desc" v-model="options.description" />
 								<FieldDescription>
-									{{ $t("create-room-form.description-hint") }}
+									<T>Optional</T>
 								</FieldDescription>
 							</Field>
 							<Field>
-								<FieldLabel>{{ $t("create-room-form.visibility") }}</FieldLabel>
+								<FieldLabel><T>Visibility</T></FieldLabel>
 								<Select v-model="options.visibility">
 									<SelectTrigger class="w-full">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="public">{{
-											$t("create-room-form.public")
-										}}</SelectItem>
+										<SelectItem value="public"><T>Public</T></SelectItem>
 										<SelectItem value="unlisted">
-											{{ $t("create-room-form.unlisted") }}
+											<T>Unlisted</T>
 										</SelectItem>
 									</SelectContent>
 								</Select>
-								<FieldDescription>{{
-									$t("create-room-form.visibility-hint")
-								}}</FieldDescription>
+								<FieldDescription
+									><T
+										>Controls whether or not the room shows up in the room
+										list.</T
+									></FieldDescription
+								>
 							</Field>
 							<Field>
-								<FieldLabel>{{ $t("create-room-form.queue-mode") }}</FieldLabel>
+								<FieldLabel><T>Queue Mode</T></FieldLabel>
 								<Select v-model="options.queueMode">
 									<SelectTrigger class="w-full">
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="manual">{{
-											$t("create-room-form.manual")
-										}}</SelectItem>
-										<SelectItem value="vote">{{
-											$t("create-room-form.vote")
-										}}</SelectItem>
-										<SelectItem value="loop">{{
-											$t("create-room-form.loop")
-										}}</SelectItem>
-										<SelectItem value="dj">{{
-											$t("create-room-form.dj")
-										}}</SelectItem>
+										<SelectItem value="manual"><T>Manual</T></SelectItem>
+										<SelectItem value="vote"><T>Vote</T></SelectItem>
+										<SelectItem value="loop"><T>Loop</T></SelectItem>
+										<SelectItem value="dj"><T>DJ</T></SelectItem>
 									</SelectContent>
 								</Select>
 							</Field>
@@ -112,11 +101,11 @@
 			</CardContent>
 			<CardFooter>
 				<Button variant="ghost" type="button" @click="$emit('cancel')">
-					{{ $t("common.cancel") }}
+					<T>Cancel</T>
 				</Button>
 				<Button type="submit" role="Submit" :disabled="!isValid || isSubmitting">
 					<Spinner v-if="isSubmitting" class="size-4" />
-					{{ $t("create-room-form.create-room") }}
+					<T>Create Room</T>
 				</Button>
 			</CardFooter>
 		</form>
@@ -129,26 +118,21 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+import { SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Select from "@/components/ui/select/Select.vue";
 import { Spinner } from "@/components/ui/spinner";
 import { mdiChevronDown } from "@mdi/js";
 import { computed, reactive, ref, watch } from "vue";
 import { createRoomHelper } from "@/util/roomcreator";
 import { ROOM_NAME_REGEX } from "ott-common/constants";
 import { Visibility, QueueMode } from "ott-common/models/types";
-import { useI18n } from "vue-i18n";
+import { T, useGT } from "gt-vue";
 import { useStore } from "@/store";
 
 const emit = defineEmits(["roomCreated", "cancel"]);
 
 const store = useStore();
-const { t } = useI18n();
+const t = useGT();
 
 const options = reactive({
 	name: "",
@@ -168,15 +152,15 @@ const errors = computed(() => {
 	const v = options.name;
 	let name = "";
 	if (!v) {
-		name = t("create-room-form.rules.name.name-required");
+		name = t`Name is required`;
 	} else if (v.includes(" ")) {
-		name = t("create-room-form.rules.name.no-spaces");
+		name = t`Name must not contain spaces.`;
 	} else if (v.length < 3 || v.length > 32) {
-		name = t("create-room-form.rules.name.length");
+		name = t`Name must be between 3 and 32 characters`;
 	} else if (!ROOM_NAME_REGEX.test(v)) {
-		name = t("create-room-form.rules.name.alphanumeric");
+		name = t`Name must only contain alphanumeric characters, dashes, and underscores`;
 	} else if (isRoomNameTaken.value) {
-		name = t("create-room-form.rules.name.taken");
+		name = t`Name is already taken`;
 	}
 	return { name };
 });
@@ -211,7 +195,7 @@ async function submit(): Promise<void> {
 				}
 				error.value = err.response.data.error.message;
 			} else {
-				error.value = t("create-room-form.unknown-error");
+				error.value = t`An unknown error occurred. Try again later.`;
 			}
 		} else {
 			error.value = err.message;

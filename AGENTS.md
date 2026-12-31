@@ -159,8 +159,13 @@ yarn workspace ott-vis-datasource test
 
 ### User Facing Strings
 
-- Never write user-facing strings directly in markup. Instead, add them to the localization files in `client/src/locales` and reference them using the localization utilities like `$t("key")`.
-- Only provide English strings, don't worry about translations unless explicitly asked.
+The client uses [`gt-vue`](https://generaltranslation.com/docs/vue/v12/quickstart). Translations are looked up by a hash of the English source text, so there are no message keys. Write the English text inline, always through one of these:
+
+- Template text: `<T>Save</T>`. Wrap runtime values: `<T>Start at <Var name="timestamp">{{ startAt }}</Var></T>`. Use `<Num>` for numbers. Keep a sentence and its inline markup (links, `<strong>`) in a single `<T>`.
+- Attributes, props and script strings: `` const t = useGT() ``, then `` t`Save` `` or `` t`Hello, ${{ name }}!` ``. Call it in the template or a `computed()`, otherwise it won't update when the locale changes.
+- Text chosen by a runtime value: define it with `` msg`Save` `` (shared ones live in `client/src/messages.ts`) and render it with `useMessages()`.
+
+After adding or changing strings, run `yarn workspace ott-client i18n:generate` and commit `client/src/_gt`. Entries without a translation contain the English text. Changing English text changes its hash, which drops its existing translations. Don't worry about translating unless explicitly asked.
 
 ## Testing Patterns
 

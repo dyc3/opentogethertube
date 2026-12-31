@@ -2,16 +2,16 @@
 	<Dialog v-model:open="show">
 		<DialogTrigger as-child>
 			<Button variant="ghost" class="mx-5">
-				{{ $t("client-settings.activator") }}
+				<T>Preferences</T>
 			</Button>
 		</DialogTrigger>
 		<DialogContent class="flex max-h-[calc(100vh-2rem)] max-w-xl flex-col sm:max-w-xl">
 			<DialogHeader>
 				<DialogTitle class="font-display text-2xl tracking-wide">
-					{{ $t("client-settings.title") }}
+					<T>Preferences</T>
 				</DialogTitle>
 				<DialogDescription>
-					{{ $t("client-settings.description") }}
+					<T>These settings are saved in your browser, and only affect you.</T>
 				</DialogDescription>
 			</DialogHeader>
 
@@ -22,7 +22,7 @@
 				class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 py-2"
 			>
 				<Field>
-					<FieldLabel>{{ $t("client-settings.room-layout") }}</FieldLabel>
+					<FieldLabel><T>Room Layout</T></FieldLabel>
 					<Select v-model="settings.roomLayout">
 						<SelectTrigger class="w-full">
 							<SelectValue />
@@ -36,7 +36,7 @@
 				</Field>
 
 				<Field>
-					<FieldLabel>{{ $t("client-settings.theme") }}</FieldLabel>
+					<FieldLabel><T>Theme</T></FieldLabel>
 					<Select v-model="settings.theme">
 						<SelectTrigger class="w-full">
 							<SelectValue />
@@ -57,13 +57,13 @@
 				<div class="flex items-center gap-2">
 					<Checkbox id="cs-sfx-enable" v-model="settings.sfxEnabled" />
 					<Label for="cs-sfx-enable" class="cursor-pointer">
-						{{ $t("client-settings.sfx-enable") }}
+						<T>Enable Sound Effects</T>
 					</Label>
 				</div>
 
 				<Field v-if="settings.sfxEnabled">
 					<div class="flex items-center justify-between">
-						<FieldLabel>{{ $t("client-settings.sfx-volume") }}</FieldLabel>
+						<FieldLabel><T>Sound Effect Volume</T></FieldLabel>
 						<span class="font-mono text-sm"
 							>{{ (settings.sfxVolume * 100).toFixed(0) }}%</span
 						>
@@ -79,7 +79,7 @@
 
 				<Field>
 					<div class="flex items-center justify-between">
-						<FieldLabel>{{ $t("client-settings.audio-boost") }}</FieldLabel>
+						<FieldLabel><T>Audio Boost</T></FieldLabel>
 						<span class="font-mono text-sm">{{ settings.audioBoost }}%</span>
 					</div>
 					<Slider
@@ -99,7 +99,7 @@
 					:aria-expanded="showRoomSettings"
 					@click="toggleRoomSettings"
 				>
-					<span>{{ $t("client-settings.room-settings") }}</span>
+					<span><T>Default Room Settings</T></span>
 					<Icon
 						:icon="mdiChevronDown"
 						class="size-4 transition-transform duration-200"
@@ -120,7 +120,7 @@
 				<div class="flex items-center gap-2">
 					<Checkbox id="cs-adapter-selector" v-model="settings.enableAdapterSelector" />
 					<Label for="cs-adapter-selector" class="cursor-pointer">
-						{{ $t("client-settings.enable-adapter-selector") }}
+						<T>Show adapter selector (advanced)</T>
 					</Label>
 				</div>
 
@@ -131,11 +131,14 @@
 							v-model="settings.nativeYoutubeControls"
 						/>
 						<Label for="cs-native-yt-controls" class="cursor-pointer">
-							{{ $t("client-settings.native-youtube-controls") }}
+							<T>Use YouTube's native control bar</T>
 						</Label>
 					</div>
 					<FieldDescription>
-						{{ $t("client-settings.native-youtube-controls-hint") }}
+						<T
+							>Playback is still controlled by OpenTogetherTube. Use YouTube's control
+							bar only to change quality, audio track, or subtitles.</T
+						>
 					</FieldDescription>
 				</Field>
 			</div>
@@ -144,10 +147,10 @@
 
 			<DialogFooter>
 				<Button variant="ghost" type="button" @click="cancelSettings">
-					{{ $t("common.cancel") }}
+					<T>Cancel</T>
 				</Button>
 				<Button type="button" @click="applySettings">
-					{{ $t("common.save") }}
+					<T>Save</T>
 				</Button>
 			</DialogFooter>
 		</DialogContent>
@@ -169,20 +172,15 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icon";
 import { Label } from "@/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+import { SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Select from "@/components/ui/select/Select.vue";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { mdiChevronDown } from "@mdi/js";
 import _ from "lodash";
 import { ALL_SKIP_CATEGORIES } from "ott-common";
 import { computed, nextTick, type Ref, ref, watch } from "vue";
-import { useI18n } from "vue-i18n";
+import { T, useGT } from "gt-vue";
 import type { MediaPlayer, MediaPlayerWithAudioBoost } from "@/components/composables";
 import { useMediaPlayer } from "@/components/composables";
 import { useSfx } from "@/plugins/sfx";
@@ -198,7 +196,7 @@ const EXCLUDED: ExcludedFields[] = ["volume", "locale"];
 const show = ref(false);
 const store = useStore();
 const controls = useMediaPlayer();
-const { t } = useI18n();
+const t = useGT();
 const settings: Ref<ExposedSettings> = ref(loadSettings());
 const sfx = useSfx();
 
@@ -294,10 +292,10 @@ const isAudioBoostUnsupported = computed(() => {
 });
 const audioBoostHint = computed(() => {
 	if (isAudioBoostUnsupported.value) {
-		return t("client-settings.audio-boost-unsupported");
+		return t`The current player does not support audio boost. Sound effects are unaffected.`;
 	}
 
-	return t("client-settings.audio-boost-hint");
+	return t`Boost audio from supported non-iframe players up to 300%. Sound effects are unaffected.`;
 });
 </script>
 

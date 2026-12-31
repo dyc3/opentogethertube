@@ -5,7 +5,7 @@
 				variant="ghost"
 				size="icon"
 				class="media-control"
-				:aria-label="$t('room.switch-layout')"
+				:aria-label="t`Switch layout`"
 				@click="rotateRoomLayout"
 			>
 				<Icon
@@ -24,11 +24,7 @@
 		</TooltipTrigger>
 		<TooltipContent side="bottom">
 			{{
-				$t(
-					store.state.settings.roomLayout === "theater"
-						? "room.default-layout"
-						: "room.theater-mode",
-				)
+				store.state.settings.roomLayout === "theater" ? t`Default layout` : t`Theater mode`
 			}}
 		</TooltipContent>
 	</Tooltip>
@@ -38,7 +34,7 @@
 				variant="ghost"
 				size="icon"
 				class="media-control"
-				:aria-label="$t('room.toggle-fullscreen')"
+				:aria-label="t`Toggle fullscreen`"
 				@click="toggleFullscreen()"
 			>
 				<Icon
@@ -47,7 +43,7 @@
 				/>
 			</Button>
 		</TooltipTrigger>
-		<TooltipContent side="bottom">{{ $t("room.toggle-fullscreen") }}</TooltipContent>
+		<TooltipContent side="bottom"><T>Toggle fullscreen</T></TooltipContent>
 	</Tooltip>
 </template>
 
@@ -62,6 +58,9 @@ import { useStore } from "@/store";
 import { RoomLayoutMode } from "@/stores/settings";
 import { useRoomKeyboardShortcuts } from "@/util/keyboard-shortcuts";
 import { useRoomFullscreen } from "../composables";
+import { T, useGT } from "gt-vue";
+
+const t = useGT();
 
 const store = useStore();
 const fullscreen = useRoomFullscreen();

@@ -1,6 +1,6 @@
 <template>
-	<Select v-model="locale">
-		<SelectTrigger size="sm" class="w-[72px]" :aria-label="$t('common.language')">
+	<Select :model-value="locale" @update:model-value="onLocaleChange">
+		<SelectTrigger size="sm" class="w-[72px]" :aria-label="t`Language`">
 			<SelectValue />
 		</SelectTrigger>
 		<SelectContent>
@@ -12,16 +12,12 @@
 </template>
 
 <script lang="ts" setup>
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { ref, watch } from "vue";
-import { loadLanguageAsync } from "@/i18n";
+import { SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import Select from "@/components/ui/select/Select.vue";
 import { useStore } from "@/store";
+import { useGT, useLocale, useSetLocale } from "gt-vue";
+
+const t = useGT();
 
 const locales = [
 	{ text: "🇺🇸", value: "en" },
@@ -29,27 +25,17 @@ const locales = [
 	{ text: "🇫🇷", value: "fr" },
 	{ text: "🇷🇺", value: "ru" },
 	{ text: "🇪🇸", value: "es" },
-	{ text: "🇧🇷", value: "pt-br" },
+	{ text: "🇧🇷", value: "pt-BR" },
 	{ text: "🇮🇹", value: "it" },
 	{ text: "🇨🇳", value: "zh-CN" },
 ];
 
 const store = useStore();
-const locale = ref(store.state.settings.locale);
+const locale = useLocale();
+const setLocale = useSetLocale();
 
-const setLocale = async (locale: string) => {
-	await loadLanguageAsync(locale);
+async function onLocaleChange(locale: string) {
+	await setLocale(locale);
 	store.commit("settings/UPDATE", { locale });
-};
-
-watch(locale, (newLocale: string) => {
-	setLocale(newLocale);
-});
-
-// HACK: because for some reason, the locale ref is not updated when the store is updated
-store.subscribe(mutation => {
-	if (mutation.type === "settings/UPDATE") {
-		locale.value = store.state.settings.locale;
-	}
-});
+}
 </script>
