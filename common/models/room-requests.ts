@@ -214,12 +214,10 @@ const ClientEventRequestSchema = z.union([
 	AddRequestSchema,
 ]);
 
-// Undo wraps a previously published event and cannot itself be undone.
-const EventRequestSchema = z.union([ClientEventRequestSchema, InternalRoomRequestSchema]);
-
-export const ServerMessageEventSchema = z.object({
+// An undo request cannot target another undo.
+const UndoTargetSchema = z.object({
 	action: z.literal("event"),
-	request: EventRequestSchema,
+	request: z.union([ClientEventRequestSchema, InternalRoomRequestSchema]),
 	user: RoomUserInfoSchema.pick({ name: true, isLoggedIn: true }),
 	additional: z.object({
 		video: QueueItemSchema.optional(),
@@ -229,14 +227,16 @@ export const ServerMessageEventSchema = z.object({
 		user: RoomUserInfoSchema.optional(),
 	}),
 });
-export type ServerMessageEvent = z.infer<typeof ServerMessageEventSchema>;
 
 const UndoRequestSchema = z.object({
 	type: z.literal(RoomRequestType.UndoRequest),
-	event: ServerMessageEventSchema,
+	event: UndoTargetSchema,
 });
 export type UndoRequest = z.infer<typeof UndoRequestSchema>;
 
 export const ClientRoomRequestSchema = z.union([ClientEventRequestSchema, UndoRequestSchema]);
 export const RoomRequestSchema = z.union([ClientRoomRequestSchema, InternalRoomRequestSchema]);
 export type RoomRequest = z.infer<typeof RoomRequestSchema>;
+
+export const ServerMessageEventSchema = UndoTargetSchema.extend({ request: RoomRequestSchema });
+export type ServerMessageEvent = z.infer<typeof ServerMessageEventSchema>;

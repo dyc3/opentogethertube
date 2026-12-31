@@ -16,7 +16,6 @@ import type {
 	RoomRequestBase,
 	SeekRequest,
 	ServerMessage,
-	ServerMessageEvent,
 	ServerMessageSync,
 	SkipRequest,
 	UndoRequest,
@@ -585,7 +584,7 @@ export class Room implements RoomState {
 	}
 
 	async publishRoomEvent(
-		request: ServerMessageEvent["request"],
+		request: RoomRequest,
 		context: RoomRequestContext,
 		additional?: RoomEventContext,
 	): Promise<void> {

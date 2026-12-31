@@ -87,6 +87,13 @@ describe("ClientMessageSchema", () => {
 });
 
 describe("ServerMessageSchema", () => {
+	it("accepts an undo event but rejects an undo targeting it", () => {
+		const undoEvent = { ...event, request: { type: RoomRequestType.UndoRequest, event } };
+		expect(ServerMessageSchema.parse(undoEvent)).toEqual(undoEvent);
+		const request = { type: RoomRequestType.UndoRequest, event: undoEvent };
+		expect(ClientMessageSchema.safeParse({ action: "req", request }).success).toBe(false);
+	});
+
 	it.each([
 		{ action: "sync", currentSource: null, prevQueue: null, queue: [video] },
 		{ action: "sync", voteCounts: [["video", 3]], votesToSkip: ["client"] },
