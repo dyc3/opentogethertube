@@ -1,12 +1,12 @@
 import { ALL_VIDEO_SERVICES, ROOM_NAME_REGEX } from "ott-common/constants.js";
-import { BehaviorOption, Role } from "ott-common/models/types.js";
+import { BehaviorOption, Role, PlayerStatus } from "ott-common/models/types.js";
 import { Visibility, QueueMode } from "ott-common/models/types.js";
 import { z } from "zod";
 
 // These strings are not allowed to be used as room names.
 const RESERVED_ROOM_NAMES = ["list", "create", "generate"];
 
-const CategorySchema = z.enum([
+export const CategorySchema = z.enum([
 	"sponsor",
 	"intro",
 	"outro",
@@ -44,18 +44,40 @@ export const OttApiRequestRoomCreateSchema = z
 	})
 	.merge(OttApiRequestRoomGenerateSchema);
 
-const VideoIdSchema = z.object({
+export const VideoIdSchema = z.object({
 	service: z.enum(ALL_VIDEO_SERVICES),
 	id: z.string(),
 });
 
-const QueueItemExtrasSchema = z.object({
-	// startAt: z.number().nonnegative().optional(),
-	// endAt: z.number().positive().optional(),
+export const QueueItemExtrasSchema = z.object({
+	startAt: z.number().finite().nonnegative().optional(),
+	endAt: z.number().finite().positive().optional(),
 	subtitleUrl: z.string().url().optional(),
 });
 
-const VideoAddSchema = VideoIdSchema.extend(QueueItemExtrasSchema.shape);
+export const VideoAddSchema = VideoIdSchema.extend(QueueItemExtrasSchema.shape);
+// The REST endpoints currently accept only subtitle changes.
+const ApiVideoAddSchema = VideoAddSchema.omit({ startAt: true, endAt: true });
+
+export const RoomUserInfoSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	isLoggedIn: z.boolean(),
+	status: z.nativeEnum(PlayerStatus),
+	role: z.nativeEnum(Role),
+});
+
+export const QueueItemSchema = VideoAddSchema.extend({
+	title: z.string().optional(),
+	description: z.string().optional(),
+	length: z.number().finite().optional(),
+	thumbnail: z.string().optional(),
+	mime: z.string().optional(),
+	highlight: z.literal(true).optional(),
+	hls_url: z.string().optional(),
+	dash_url: z.string().optional(),
+	src_url: z.string().optional(),
+});
 
 export const OttApiRequestVoteSchema = z.object({
 	...VideoIdSchema.shape,
@@ -63,9 +85,9 @@ export const OttApiRequestVoteSchema = z.object({
 
 export const OttApiRequestAddToQueueSchema = z.union([
 	z.object({
-		videos: z.array(VideoAddSchema),
+		videos: z.array(ApiVideoAddSchema),
 	}),
-	VideoAddSchema,
+	ApiVideoAddSchema,
 	z.object({
 		url: z.string(),
 	}),
@@ -75,7 +97,7 @@ export const OttApiRequestRemoveFromQueueSchema = z.object({
 	...VideoIdSchema.shape,
 });
 
-export const OttApiRequestUpdateQueueItemSchema = VideoIdSchema.extend(QueueItemExtrasSchema.shape);
+export const OttApiRequestUpdateQueueItemSchema = ApiVideoAddSchema;
 
 export const OttApiRequestAccountRecoveryStartSchema = z.union([
 	z.object({
@@ -101,7 +123,7 @@ export const OttApiRequestAccountUpdateSchema = z
 		message: "At least one field must be provided",
 	});
 
-const GrantSchema = z.tuple([z.nativeEnum(Role), z.number()]);
+const GrantSchema: z.ZodType<[Role, number]> = z.tuple([z.nativeEnum(Role), z.number()]);
 
 export const RoomSettingsSchema = z
 	.object({

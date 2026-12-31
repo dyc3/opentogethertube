@@ -11,7 +11,7 @@ interface PeertubeApiVideo {
 	shortUUID: string;
 	name: string;
 	truncatedDescription: string;
-	description: string;
+	description: string | null;
 	duration: number;
 	thumbnailPath: string;
 	files: {
@@ -84,7 +84,7 @@ export default class PeertubeAdapter extends ServiceAdapter {
 			service: this.serviceId,
 			id: `${host}:${id}`,
 			title: peertubeVideo.name,
-			description: peertubeVideo.description,
+			description: peertubeVideo.description ?? undefined,
 			length: peertubeVideo.duration,
 			thumbnail: `https://${host}${peertubeVideo.thumbnailPath}`,
 		};
@@ -95,7 +95,7 @@ export default class PeertubeAdapter extends ServiceAdapter {
 	parseAsDirect(peertubeVideo: PeertubeApiVideo, host: string): Video {
 		const base = {
 			title: peertubeVideo.name,
-			description: peertubeVideo.description,
+			description: peertubeVideo.description ?? undefined,
 			length: peertubeVideo.duration,
 			thumbnail: `https://${host}${peertubeVideo.thumbnailPath}`,
 		};

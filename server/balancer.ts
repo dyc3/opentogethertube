@@ -9,8 +9,10 @@ import { replacer } from "ott-common/serialize.js";
 import roommanager from "./roommanager.js";
 import type { RoomListItem } from "ott-common/models/rest-api.js";
 import _ from "lodash";
-import type { MsgB2M, MsgM2B, UnloadReason } from "./generated.js";
+import { MsgB2MSchema, type MsgB2M } from "./balancer-messages.js";
+import type { MsgM2B, UnloadReason } from "./generated.js";
 import { Gauge } from "prom-client";
+
 export type { MsgB2M, MsgM2B };
 
 const log = getLogger("balancer");
@@ -295,18 +297,12 @@ export class BalancerConnectionReal extends BalancerConnection {
 	}
 
 	private onSocketMessage(data: WebSocket.Data) {
-		const result = intoResult(() => JSON.parse(data.toString()));
-		if (result.ok) {
-			if (!validateB2M(result.value)) {
-				log.error(
-					`Error validating incoming balancer message: ${JSON.stringify(result.value)}`,
-				);
-				return;
-			}
-			this.emit("message", result.value);
-		} else {
-			log.error(`Error parsing incoming balancer message: ${result.value} - ${data}`);
+		const result = intoResult(() => MsgB2MSchema.parse(JSON.parse(data.toString())));
+		if (!result.ok) {
+			log.warn(`Invalid message from balancer ${this.id}`);
+			return;
 		}
+		this.emit("message", result.value);
 	}
 
 	private onSocketError(event: WebSocket.ErrorEvent) {
@@ -323,37 +319,6 @@ export class BalancerConnectionReal extends BalancerConnection {
 			return err(e);
 		}
 		return ok(undefined);
-	}
-}
-
-function validateB2M(message: unknown): message is MsgB2M {
-	if (typeof message !== "object" || message === null) {
-		return false;
-	}
-	const msg = message as MsgB2M;
-	if (typeof msg.type !== "string") {
-		return false;
-	}
-	if (typeof msg.payload !== "object") {
-		return false;
-	}
-	switch (msg.type) {
-		case "join":
-			return typeof msg.payload.room === "string" && typeof msg.payload.client === "string";
-		case "leave":
-			return typeof msg.payload.client === "string";
-		case "client_msg":
-			return (
-				typeof msg.payload.client_id === "string" && typeof msg.payload.payload === "object"
-			);
-		case "load":
-			return typeof msg.payload.room === "string";
-		case "unload":
-			return typeof msg.payload.room === "string";
-		case "init":
-			return typeof msg.payload.id === "string";
-		default:
-			return false;
 	}
 }
 
