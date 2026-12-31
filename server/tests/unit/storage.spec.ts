@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import _ from "lodash";
-import { CachedVideo, Room as DbRoom, User, loadModels } from "../../models/index.js";
+import { eq } from "drizzle-orm";
+import { initDb } from "../../database/client.js";
+import { getTestDb } from "./database/test-db.js";
 import storage from "../../storage.js";
 import permissions from "ott-common/permissions.js";
 import { Visibility, QueueMode } from "ott-common/models/types.js";
@@ -9,24 +11,55 @@ import { Room } from "../../room.js";
 import { roomToDb, roomToDbPartial } from "../../storage/room.js";
 import { buildClients } from "../../redisclient.js";
 
+async function findDbRoom(name: string) {
+	const { db, schema } = getTestDb();
+	return (await db.query.rooms.findFirst({ where: eq(schema.rooms.name, name) })) ?? null;
+}
+
+async function deleteDbRoom(name: string) {
+	const { db, schema } = getTestDb();
+	await db.delete(schema.rooms).where(eq(schema.rooms.name, name));
+}
+
+async function insertCachedVideos(
+	videos: Array<{ service: string; serviceId: string; title?: string }>,
+) {
+	const { db, schema } = getTestDb();
+	const now = new Date();
+	await db
+		.insert(schema.cachedVideos)
+		.values(videos.map(video => ({ ...video, createdAt: now, updatedAt: now })));
+}
+
+async function deleteAllCachedVideos() {
+	const { db, schema } = getTestDb();
+	await db.delete(schema.cachedVideos);
+}
+
 describe(
 	"Storage: Room Spec",
 	() => {
 		beforeAll(async () => {
-			loadModels();
+			initDb();
 			await buildClients();
 		});
 
 		afterEach(async () => {
-			await DbRoom.destroy({ where: { name: "example" } });
-			await DbRoom.destroy({ where: { name: "Example" } });
-			await DbRoom.destroy({ where: { name: "capitalizedexampleroom" } });
-			await DbRoom.destroy({ where: { name: "CapitalizedExampleRoom" } });
+			await deleteDbRoom("example");
+			await deleteDbRoom("Example");
+			await deleteDbRoom("capitalizedexampleroom");
+			await deleteDbRoom("CapitalizedExampleRoom");
 		});
 
 		it("roomToDb and roomToDbPartial should return the same object", () => {
-			const user = new User();
-			user.id = 1;
+			const user = {
+				id: 1,
+				username: "user",
+				email: null,
+				salt: null,
+				hash: null,
+				discordId: null,
+			};
 			const room = new Room({
 				name: "example",
 				title: "Example Room",
@@ -55,7 +88,6 @@ describe(
 			expect(room).not.toBeNull();
 			expect(room).toBeDefined();
 			expect(typeof room).toEqual("object");
-			expect(room).not.toBeInstanceOf(DbRoom);
 			expect(room).toEqual(
 				expect.objectContaining({
 					name: "example",
@@ -98,7 +130,7 @@ describe(
 		});
 
 		it("should create room in database", async () => {
-			expect(await DbRoom.findOne({ where: { name: "example" } })).toBeNull();
+			expect(await findDbRoom("example")).toBeNull();
 
 			expect(
 				await storage.saveRoom(
@@ -113,8 +145,7 @@ describe(
 
 			await new Promise(resolve => setTimeout(resolve, 200));
 
-			const room = await DbRoom.findOne({ where: { name: "example" } });
-			expect(room).toBeInstanceOf(DbRoom);
+			const room = await findDbRoom("example");
 			expect(room?.id).toBeDefined();
 			expect(room).toMatchObject({
 				name: "example",
@@ -137,7 +168,7 @@ describe(
 		});
 
 		it("should update the matching room in the database with the provided properties", async () => {
-			expect(await DbRoom.findOne({ where: { name: "example" } })).toBeNull();
+			expect(await findDbRoom("example")).toBeNull();
 			expect(await storage.saveRoom(new Room({ name: "example" }))).toBe(true);
 
 			expect(
@@ -152,8 +183,7 @@ describe(
 			// HACK: wait for the database to update. This test is flaky without this.
 			await new Promise(resolve => setTimeout(resolve, 200));
 
-			const room = await DbRoom.findOne({ where: { name: "example" } });
-			expect(room).toBeInstanceOf(DbRoom);
+			const room = await findDbRoom("example");
 			expect(room?.id).toBeDefined();
 			expect(room).toMatchObject({
 				name: "example",
@@ -174,7 +204,7 @@ describe(
 		});
 
 		it("should return true if room name is taken", async () => {
-			expect(await DbRoom.findOne({ where: { name: "example" } })).toBeNull();
+			expect(await findDbRoom("example")).toBeNull();
 			expect(await storage.isRoomNameTaken("example")).toBe(false);
 			expect(await storage.saveRoom(new Room({ name: "example" }))).toBe(true);
 			expect(await storage.isRoomNameTaken("example")).toBe(true);
@@ -241,7 +271,7 @@ describe(
 describe("Storage: CachedVideos Spec", () => {
 	afterEach(async () => {
 		// This is isolation safe because this is the only file to use the CachedVideo table
-		await CachedVideo.destroy({ where: {} });
+		await deleteAllCachedVideos();
 	});
 
 	it("should create or update cached video without failing", async () => {
@@ -354,7 +384,7 @@ describe("Storage: CachedVideos Spec", () => {
 				title: "test video 5",
 			},
 		];
-		await CachedVideo.bulkCreate(
+		await insertCachedVideos(
 			_.cloneDeep(videos).map(video => {
 				const videoStorable: Omit<Video, "id"> & { serviceId: string } = {
 					serviceId: video.id,
@@ -392,7 +422,7 @@ describe("Storage: CachedVideos Spec", () => {
 				id: "def456",
 			},
 		];
-		await CachedVideo.bulkCreate(
+		await insertCachedVideos(
 			_.cloneDeep(videos)
 				.splice(0, 3)
 				.map(video => {
@@ -410,12 +440,12 @@ describe("Storage: CachedVideos Spec", () => {
 describe("Storage: CachedVideos: bulk inserts/updates", () => {
 	beforeEach(async () => {
 		// This is isolation safe because this is the only file to use the CachedVideo table
-		await CachedVideo.destroy({ where: {} });
+		await deleteAllCachedVideos();
 	});
 
 	afterEach(async () => {
 		// This is isolation safe because this is the only file to use the CachedVideo table
-		await CachedVideo.destroy({ where: {} });
+		await deleteAllCachedVideos();
 	});
 
 	it("should create 2 entries and update 3 entries", async () => {
@@ -437,9 +467,7 @@ describe("Storage: CachedVideos: bulk inserts/updates", () => {
 				title: "existing video 3",
 			},
 		] as const;
-		for (const video of existingVideos) {
-			await CachedVideo.create(video);
-		}
+		await insertCachedVideos([...existingVideos]);
 
 		// test
 		const videos: Video[] = [

@@ -13,10 +13,18 @@ import request from "supertest";
 import { main } from "../../../app.js";
 import usermanager from "../../../usermanager.js";
 import { conf } from "../../../ott-config.js";
-import type { User } from "../../../models/user.js";
+import { type User, deleteUser, findUserById, updateUser } from "../../../storage/user.js";
 import type { AuthToken } from "ott-common/models/types.js";
 
 const JSON_CONTENT_TYPE_REGEX = /json/;
+
+async function reloadUser(user: User): Promise<User> {
+	const fresh = await findUserById(user.id);
+	if (!fresh) {
+		throw new Error(`User ${user.id} no longer exists`);
+	}
+	return fresh;
+}
 
 describe("User API", () => {
 	let token;
@@ -52,9 +60,11 @@ describe("User API", () => {
 	});
 
 	afterEach(async () => {
-		await forcedUser?.destroy();
-		await testUser?.destroy();
-		await socialUser?.destroy();
+		for (const user of [forcedUser, testUser, socialUser]) {
+			if (user) {
+				await deleteUser(user.id);
+			}
+		}
 	});
 
 	describe("GET /user", () => {
@@ -265,7 +275,7 @@ describe("User API", () => {
 				.expect(200);
 			const cookies = loginResp.header["set-cookie"];
 
-			await forcedUser.update({ email: null });
+			forcedUser = await updateUser(forcedUser.id, { email: null });
 
 			await request(app)
 				.patch("/api/user/account")
@@ -278,7 +288,7 @@ describe("User API", () => {
 					expect(resp.body.success).toBe(true);
 				});
 
-			await forcedUser.reload();
+			forcedUser = await reloadUser(forcedUser);
 			expect(forcedUser.email).toBe("forced-updated@example.com");
 		});
 
@@ -297,7 +307,7 @@ describe("User API", () => {
 				.expect("Content-Type", JSON_CONTENT_TYPE_REGEX)
 				.expect(200);
 
-			await forcedUser.reload();
+			forcedUser = await reloadUser(forcedUser);
 			expect(forcedUser.email).toBe("forced-changed@example.com");
 		});
 
@@ -308,7 +318,7 @@ describe("User API", () => {
 				.expect(200);
 			const cookies = loginResp.header["set-cookie"];
 
-			await testUser.update({ email: "test@example.com" });
+			testUser = await updateUser(testUser.id, { email: "test@example.com" });
 
 			await request(app)
 				.patch("/api/user/account")
@@ -344,7 +354,7 @@ describe("User API", () => {
 		});
 
 		it("should add a password to a social-only account", async () => {
-			await socialUser.update({ email: null, hash: null, salt: null });
+			socialUser = await updateUser(socialUser.id, { email: null, hash: null, salt: null });
 
 			const socialTokenResp = await request(app).get("/api/auth/grant").expect(200);
 			const socialToken = socialTokenResp.body.token;
@@ -367,7 +377,7 @@ describe("User API", () => {
 					expect(resp.body.success).toBe(true);
 				});
 
-			await socialUser.reload();
+			socialUser = await reloadUser(socialUser);
 			expect(socialUser.hash).toBeTruthy();
 			expect(socialUser.salt).toBeTruthy();
 
@@ -382,7 +392,7 @@ describe("User API", () => {
 		});
 
 		it("should add email and password to a social-only account and allow username login", async () => {
-			await socialUser.update({ email: null, hash: null, salt: null });
+			socialUser = await updateUser(socialUser.id, { email: null, hash: null, salt: null });
 
 			const socialTokenResp = await request(app).get("/api/auth/grant").expect(200);
 			const socialToken = socialTokenResp.body.token;
@@ -394,7 +404,7 @@ describe("User API", () => {
 				.expect(200);
 			const cookies = loginResp.header["set-cookie"];
 
-			await socialUser.update({ username: "social user account" });
+			socialUser = await updateUser(socialUser.id, { username: "social user account" });
 
 			await request(app)
 				.patch("/api/user/account")
@@ -407,7 +417,7 @@ describe("User API", () => {
 				.expect("Content-Type", JSON_CONTENT_TYPE_REGEX)
 				.expect(200);
 
-			await socialUser.reload();
+			socialUser = await reloadUser(socialUser);
 			expect(socialUser.email).toBe("social-added@example.com");
 			expect(socialUser.hash).toBeTruthy();
 			expect(socialUser.salt).toBeTruthy();
@@ -578,7 +588,7 @@ describe("User API", () => {
 					expect(resp.body.success).toBe(true);
 				});
 
-			await socialUser.reload();
+			socialUser = await reloadUser(socialUser);
 			expect(socialUser.discordId).toBeNull();
 		});
 	});
@@ -712,7 +722,7 @@ describe("User API", () => {
 
 			afterEach(async () => {
 				for (const user of registeredUsers.splice(0)) {
-					await user.destroy();
+					await deleteUser(user.id);
 				}
 			});
 

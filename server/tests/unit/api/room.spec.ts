@@ -15,11 +15,12 @@ import tokens from "../../../../server/auth/tokens.js";
 import roommanager from "../../../../server/roommanager.js";
 import { RoomNotFoundException } from "../../../../server/exceptions.js";
 import { main } from "../../../app.js";
-import { Room as RoomModel } from "../../../models/index.js";
+import { eq } from "drizzle-orm";
+import { getTestDb } from "../database/test-db.js";
 import usermanager from "../../../usermanager.js";
 import type { OttApiRequestRoomCreate } from "ott-common/models/rest-api.js";
 import { conf } from "../../../../server/ott-config.js";
-import type { User } from "../../../models/user.js";
+import { type User, deleteUser } from "../../../storage/user.js";
 import { UnloadReason } from "../../../generated.js";
 
 const JSON_CONTENT_TYPE_REGEX = /json/;
@@ -80,6 +81,11 @@ expect.extend({
 	},
 });
 
+async function deleteDbRoom(name: string) {
+	const { db, schema } = getTestDb();
+	await db.delete(schema.rooms).where(eq(schema.rooms.name, name));
+}
+
 describe("Room API", () => {
 	let app;
 	let owner: User;
@@ -99,7 +105,9 @@ describe("Room API", () => {
 	});
 
 	afterAll(async () => {
-		await owner?.destroy();
+		if (owner) {
+			await deleteUser(owner.id);
+		}
 	});
 
 	describe("GET /room/:name", () => {
@@ -182,9 +190,9 @@ describe("Room API", () => {
 			getSessionInfoSpy.mockRestore();
 			validateSpy.mockRestore();
 
-			await RoomModel.destroy({ where: { name: "testnoowner" } });
-			await RoomModel.destroy({ where: { name: "testowner" } });
-			await RoomModel.destroy({ where: { name: "testpermdisabled" } });
+			await deleteDbRoom("testnoowner");
+			await deleteDbRoom("testowner");
+			await deleteDbRoom("testpermdisabled");
 		});
 
 		afterEach(async () => {
@@ -280,7 +288,7 @@ describe("Room API", () => {
 				owner: null,
 			});
 			await roommanager.unloadRoom("testnoowner", UnloadReason.Admin);
-			await RoomModel.destroy({ where: { name: "testnoowner" } });
+			await deleteDbRoom("testnoowner");
 		});
 
 		it("should create permanent room with owner", async () => {
@@ -303,7 +311,7 @@ describe("Room API", () => {
 				},
 			});
 			await roommanager.unloadRoom("testowner", UnloadReason.Admin);
-			await RoomModel.destroy({ where: { name: "testowner" } });
+			await deleteDbRoom("testowner");
 		});
 
 		const requests: [string, OttApiRequestRoomCreate | undefined][] = [

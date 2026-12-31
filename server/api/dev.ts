@@ -8,7 +8,7 @@ import usermanager from "../usermanager.js";
 import faker from "faker";
 import tokens from "../auth/tokens.js";
 import { setApiKey } from "../admin.js";
-import { User as UserModel } from "../models/index.js";
+import { findUserByUsername, updateUser } from "../storage/user.js";
 import clientmanager from "../clientmanager.js";
 
 const router = express.Router();
@@ -119,7 +119,7 @@ router.post("/user/create-social", async (req, res) => {
 });
 
 router.post("/user/force-login", async (req, res) => {
-	const user = await UserModel.findOne({ where: { username: req.body.username } });
+	const user = await findUserByUsername(req.body.username);
 	if (!user) {
 		res.status(404).json({
 			success: false,
@@ -150,7 +150,7 @@ router.post("/user/force-login", async (req, res) => {
 });
 
 router.post("/user/set-discord-link", async (req, res) => {
-	const user = await UserModel.findOne({ where: { username: req.body.username } });
+	const user = await findUserByUsername(req.body.username);
 	if (!user) {
 		res.status(404).json({
 			success: false,
@@ -162,8 +162,7 @@ router.post("/user/set-discord-link", async (req, res) => {
 		return;
 	}
 
-	user.discordId = req.body.discordId ?? faker.random.alphaNumeric(12);
-	await user.save();
+	await updateUser(user.id, { discordId: req.body.discordId ?? faker.random.alphaNumeric(12) });
 	res.json({ success: true });
 });
 

@@ -15,7 +15,7 @@ import type { OttWebsocketError } from "ott-common/models/types.js";
 import { buildClients } from "../../redisclient.js";
 import { type Result, ok } from "ott-common/result.js";
 import roommanager from "../../roommanager.js";
-import { loadModels } from "../../models/index.js";
+import { initDb } from "../../database/client.js";
 import type { Request } from "express";
 import { loadConfigFile, conf } from "../../ott-config.js";
 import { type M2BInit, UnloadReason, type MsgB2M } from "../../generated.js";
@@ -77,7 +77,7 @@ class BalancerConnectionMock extends BalancerConnection {
 describe("ClientManager", () => {
 	beforeAll(async () => {
 		loadConfigFile();
-		loadModels();
+		initDb();
 		await buildClients();
 		await clientmanager.setup();
 	});

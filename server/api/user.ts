@@ -8,9 +8,11 @@ import type {
 } from "ott-common/models/rest-api.js";
 import type { QueueMode, Visibility } from "ott-common/models/types.js";
 import { OttApiRequestAccountUpdateSchema } from "ott-common/models/zod-schemas.js";
-import { Room as DbRoomModel } from "../models/index.js";
 import { consumeRateLimitPoints } from "../rate-limit.js";
 import usermanager from "../usermanager.js";
+import { type User, updateUser } from "../storage/user.js";
+import { eq } from "drizzle-orm";
+import { getDb } from "../database/client.js";
 
 const router = express.Router();
 const ACCOUNT_READ_RATE_LIMIT_POINTS = 1;
@@ -80,6 +82,7 @@ const patchAccount: RequestHandler<
 
 	const { email, newPassword } = parsed.data;
 	const { currentPassword } = parsed.data;
+	const changes: Partial<Pick<User, "email" | "salt" | "hash">> = {};
 
 	if (email !== undefined) {
 		if (req.user.email !== email && (await usermanager.isEmailTaken(email))) {
@@ -94,7 +97,7 @@ const patchAccount: RequestHandler<
 			return;
 		}
 
-		req.user.email = email;
+		changes.email = email;
 	}
 
 	if (newPassword !== undefined) {
@@ -127,7 +130,7 @@ const patchAccount: RequestHandler<
 		}
 
 		try {
-			await usermanager.changeUserPassword(req.user, newPassword);
+			Object.assign(changes, await usermanager.hashNewPassword(newPassword));
 		} catch (err) {
 			res.status(400).json({
 				success: false,
@@ -138,8 +141,10 @@ const patchAccount: RequestHandler<
 			});
 			return;
 		}
-	} else if (email !== undefined) {
-		await req.user.save();
+	}
+
+	if (Object.keys(changes).length > 0) {
+		req.user = await updateUser(req.user.id, changes);
 	}
 
 	res.json({
@@ -179,8 +184,7 @@ const deleteDiscordLink: RequestHandler<never, OttResponseBody> = async (req, re
 		return;
 	}
 
-	req.user.discordId = null;
-	await req.user.save();
+	req.user = await updateUser(req.user.id, { discordId: null });
 
 	res.json({
 		success: true,
@@ -199,17 +203,37 @@ const getOwnedRooms: RequestHandler<never, OttResponseBody<{ data: RoomListItem[
 		return;
 	}
 
-	const dbRooms = await DbRoomModel.findAll({
-		where: { ownerId: req.user.id },
-	});
+	const context = getDb();
+	const dbRooms =
+		context.dialect === "postgres"
+			? await context.db
+					.select({
+						name: context.schema.rooms.name,
+						title: context.schema.rooms.title,
+						description: context.schema.rooms.description,
+						visibility: context.schema.rooms.visibility,
+						queueMode: context.schema.rooms.queueMode,
+					})
+					.from(context.schema.rooms)
+					.where(eq(context.schema.rooms.ownerId, req.user.id))
+			: await context.db
+					.select({
+						name: context.schema.rooms.name,
+						title: context.schema.rooms.title,
+						description: context.schema.rooms.description,
+						visibility: context.schema.rooms.visibility,
+						queueMode: context.schema.rooms.queueMode,
+					})
+					.from(context.schema.rooms)
+					.where(eq(context.schema.rooms.ownerId, req.user.id));
 
 	const ownedRooms: RoomListItem[] = dbRooms.map(dbRoom => ({
 		name: dbRoom.name,
 		title: dbRoom.title,
 		description: dbRoom.description,
 		isTemporary: false,
-		visibility: dbRoom.visibility,
-		queueMode: dbRoom.queueMode,
+		visibility: dbRoom.visibility as Visibility,
+		queueMode: dbRoom.queueMode as QueueMode,
 		currentSource: null,
 		users: 0,
 	}));

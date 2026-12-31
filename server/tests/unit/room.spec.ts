@@ -19,14 +19,14 @@ import type { Video, VideoId } from "ott-common/models/video.js";
 import permissions from "ott-common/permissions.js";
 import _ from "lodash";
 import { VideoQueue } from "../../videoqueue.js";
-import { loadModels } from "../../models/index.js";
+import { initDb } from "../../database/client.js";
 import { buildClients } from "../../redisclient.js";
 
 describe("Room", () => {
 	let getSessionInfoSpy: MockInstance<[AuthToken], Promise<SessionInfo>>;
 	let validateSpy: MockInstance<[AuthToken], Promise<boolean>>;
 	beforeAll(async () => {
-		loadModels();
+		initDb();
 		await buildClients();
 
 		getSessionInfoSpy = vi.spyOn(tokens, "getSessionInfo").mockResolvedValue({
