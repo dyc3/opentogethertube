@@ -4,7 +4,11 @@ import {
 	type ClientInfo,
 	OttWebsocketError,
 } from "ott-common/models/types.js";
-import type { ClientMessage, ServerMessage } from "ott-common/models/messages.js";
+import {
+	type ClientMessage,
+	ClientMessageSchema,
+	type ServerMessage,
+} from "ott-common/models/messages.js";
 import type WebSocket from "ws";
 import { type SessionInfo, setSessionInfo } from "./auth/tokens.js";
 import { v4 as uuidv4 } from "uuid";
@@ -12,6 +16,7 @@ import EventEmitter from "node:events";
 import { getLogger } from "./logger.js";
 import { getSessionInfo } from "./auth/tokens.js";
 import type { BalancerConnection } from "./balancer.js";
+import { intoResult } from "ott-common/result.js";
 import { replacer } from "ott-common/serialize.js";
 import { Counter } from "prom-client";
 
@@ -136,7 +141,20 @@ export class DirectClient extends Client {
 	}
 
 	onData(data: WebSocket.Data) {
-		const msg: ClientMessage = JSON.parse(data.toString());
+		const json = intoResult<unknown>(() => JSON.parse(data.toString()));
+		if (!json.ok) {
+			log.warn(`Invalid JSON from client ${this.id}`);
+			return;
+		}
+		const result = ClientMessageSchema.safeParse(json.value);
+		if (!result.success) {
+			log.warn(`Invalid message from client ${this.id}`);
+			if (result.error.issues.some(issue => issue.path[0] === "token")) {
+				this.kick(OttWebsocketError.MISSING_TOKEN);
+			}
+			return;
+		}
+		const msg = result.data;
 		if (msg.action === "auth") {
 			this.auth(msg.token);
 			return;

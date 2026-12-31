@@ -1,9 +1,10 @@
 import { inject, type InjectionKey, type App, type Plugin, ref, type Ref } from "vue";
-import type {
-	ClientMessage,
-	ClientMessageAuthenticate,
-	ServerMessage,
-	ServerMessageActionType,
+import {
+	type ClientMessage,
+	type ClientMessageAuthenticate,
+	type ServerMessage,
+	type ServerMessageActionType,
+	ServerMessageSchema,
 } from "ott-common/models/messages";
 import type { AuthToken, OttWebsocketError } from "ott-common/models/types";
 
@@ -182,13 +183,13 @@ class OttRoomConnectionReal implements OttRoomConnection {
 		);
 	}
 
-	private onMessage(e: { data: string | unknown }) {
+	private onMessage(e: { data: unknown }) {
 		if (typeof e.data === "string") {
 			try {
-				const msg = JSON.parse(e.data) as ServerMessage;
+				const msg = ServerMessageSchema.parse(JSON.parse(e.data));
 				this.handleMessage(msg);
-			} catch (e) {
-				console.error("unable to process message: ", e.data, e);
+			} catch (error) {
+				console.error("unable to process message", error);
 			}
 		}
 	}

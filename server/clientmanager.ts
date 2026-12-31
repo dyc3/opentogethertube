@@ -311,7 +311,7 @@ async function handleBalancerMessageSafely(conn: BalancerConnection, message: Ms
 }
 
 async function handleBalancerMessage(conn: BalancerConnection, message: MsgB2M) {
-	log.silly(`balancer message: ${JSON.stringify(message)}`);
+	log.silly(`balancer message: ${message.type}`);
 
 	/**
 	 * This is a type that maps the message type to the handler for that message type.
@@ -360,7 +360,7 @@ async function handleBalancerMessage(conn: BalancerConnection, message: MsgB2M) 
 			const msg = message.payload;
 			const client = connections.find(c => c.id === msg.client_id);
 			if (client instanceof BalancerClient) {
-				client.receiveMessage(msg.payload as ClientMessage);
+				client.receiveMessage(msg.payload);
 			} else {
 				log.error(
 					`Balancer sent message for client that does not exist or is not a balancer client`,
