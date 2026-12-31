@@ -1,6 +1,10 @@
 import { OttException } from "ott-common/exceptions.js";
 import { conf } from "./ott-config.js";
 
+export function isValidApiKey(input: string | undefined): boolean {
+	return !!input && input === conf.get("api_key");
+}
+
 /**
  * @deprecated use `conf.get("api_key")` instead
  * @returns the api key
