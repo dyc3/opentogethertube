@@ -492,9 +492,13 @@ function onAnnouncement(text: string) {
 
 async function onUserModified(token: AuthToken): Promise<void> {
 	log.debug(`User was modified, pulling info and telling rooms`);
-	for (const client of connections) {
+	// kicking can remove the client from `connections`, so iterate over a copy
+	for (const client of [...connections]) {
 		if (client.token === token) {
 			client.session = await tokens.getSessionInfo(token);
+			if (client.kickIfAnonymousDisallowed()) {
+				continue;
+			}
 			await makeRoomRequest(client, {
 				type: RoomRequestType.UpdateUser,
 				info: client.getClientInfo(),

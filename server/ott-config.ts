@@ -465,6 +465,11 @@ export const conf = convict({
 			format: Boolean,
 			default: true,
 		},
+		allow_anonymous: {
+			doc: "Whether to allow users that are not logged in to use rooms. If false, they can only register, log in, or recover their account.",
+			format: Boolean,
+			default: true,
+		},
 	},
 	video: {
 		sponsorblock: {

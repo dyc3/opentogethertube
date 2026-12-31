@@ -19,6 +19,7 @@ import type { BalancerConnection } from "./balancer.js";
 import { intoResult } from "ott-common/result.js";
 import { replacer } from "ott-common/serialize.js";
 import { Counter } from "prom-client";
+import { conf } from "./ott-config.js";
 
 const log = getLogger("client");
 
@@ -88,8 +89,26 @@ export abstract class Client {
 			this.kick(OttWebsocketError.MISSING_TOKEN);
 			return;
 		}
+		if (this.kickIfAnonymousDisallowed()) {
+			return;
+		}
 		this.joinStatus = ClientJoinStatus.Joined;
 		this.emit("auth", this, this.token, this.session);
+	}
+
+	/**
+	 * Kick the client if it is not logged in and the server requires users to be.
+	 * @returns true if the client was kicked
+	 */
+	kickIfAnonymousDisallowed(): boolean {
+		if (conf.get("users.allow_anonymous") || this.session?.isLoggedIn) {
+			return false;
+		}
+		log.info(`Client ${this.id} is not logged in, kicking`);
+		// The socket can still deliver messages until it finishes closing. Without a token, they are rejected.
+		this.token = null;
+		this.kick(OttWebsocketError.MISSING_TOKEN);
+		return true;
 	}
 
 	send(msg: ServerMessage) {

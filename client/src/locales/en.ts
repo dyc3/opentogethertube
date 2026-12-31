@@ -179,6 +179,7 @@ export default {
 		create: "@:nav.create.title",
 		"no-description": "No description.",
 		"nothing-playing": "Nothing playing.",
+		"load-failed": "Failed to load rooms. You may need to log in.",
 	},
 	room: {
 		"title-temp": "Temporary Room",
@@ -510,7 +511,7 @@ export default {
 			[OttWebsocketError.ROOM_NOT_FOUND]: "Room not found.",
 			[OttWebsocketError.ROOM_UNLOADED]: "Room was unloaded.",
 			[OttWebsocketError.MISSING_TOKEN]:
-				"A token was not provided. Refresh the page and try again. Otherwise, please open an issue on GitHub.",
+				"A valid login was not provided. This server may require you to log in. Log in or refresh the page and try again. Otherwise, please open an issue on GitHub.",
 			[OttWebsocketError.KICKED]: "You were kicked from the room by a user.",
 			unknown: "Something happened, but we don't know what. Please report this as a bug.",
 		},

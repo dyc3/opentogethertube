@@ -81,6 +81,9 @@ import { API } from "@/common-http";
 import { ref, onMounted } from "vue";
 import { createRoomHelper } from "@/util/roomcreator";
 import { useStore } from "@/store";
+import { useI18n } from "vue-i18n";
+import { ToastStyle } from "@/models/toast";
+import toast from "@/util/toast";
 import AppFooter from "@/components/AppFooter.vue";
 import PageHeader from "@/components/PageHeader.vue";
 
@@ -89,13 +92,24 @@ import placeholderUrl from "@/assets/placeholder.svg";
 const isLoading = ref(false);
 const rooms = ref([]);
 const store = useStore();
+const { t } = useI18n();
 const display = useDisplay();
 
 onMounted(async () => {
 	isLoading.value = true;
-	const result = await API.get("/room/list");
-	isLoading.value = false;
-	rooms.value = result.data;
+	try {
+		const result = await API.get("/room/list");
+		rooms.value = result.data;
+	} catch (err) {
+		console.error("Failed to load rooms", err);
+		toast.add({
+			style: ToastStyle.Error,
+			content: t("room-list.load-failed"),
+			duration: 4000,
+		});
+	} finally {
+		isLoading.value = false;
+	}
 });
 
 async function createRoom() {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
 import clientmanager, {
 	parseWebsocketConnectionUrl,
 	setupBalancerManager,
@@ -10,8 +10,14 @@ import {
 	type MsgM2B,
 	balancerManager,
 } from "../../balancer.js";
-import { BalancerClient, Client } from "../../client.js";
-import type { OttWebsocketError } from "ott-common/models/types.js";
+import { BalancerClient, Client, DirectClient } from "../../client.js";
+import { type AuthToken, OttWebsocketError } from "ott-common/models/types.js";
+import { RoomRequestType } from "ott-common/models/messages.js";
+import { EventEmitter } from "node:events";
+import type WebSocket from "ws";
+import tokens from "../../auth/tokens.js";
+import usermanager from "../../usermanager.js";
+import type { User } from "../../models/user.js";
 import { buildClients } from "../../redisclient.js";
 import { type Result, ok } from "ott-common/result.js";
 import roommanager from "../../roommanager.js";
@@ -203,6 +209,111 @@ describe("ClientManager", () => {
 
 		const joins2 = clientmanager.getClientsInRoom("foo");
 		expect(joins2).toHaveLength(2);
+	});
+
+	describe("when anonymous users are not allowed", () => {
+		const anonToken: AuthToken = "anon-token";
+		const userToken: AuthToken = "user-token";
+		let user: User;
+
+		beforeAll(async () => {
+			user = await usermanager.registerUser({
+				email: "ws@localhost",
+				username: "wsuser",
+				password: "password1234",
+			});
+		});
+
+		afterAll(async () => {
+			await user.destroy();
+		});
+
+		beforeEach(async () => {
+			conf.set("users.allow_anonymous", false);
+			await tokens.setSessionInfo(anonToken, { isLoggedIn: false, username: "anon" });
+			await tokens.setSessionInfo(userToken, { isLoggedIn: true, user_id: user.id });
+		});
+
+		afterEach(() => {
+			conf.set("users.allow_anonymous", true);
+		});
+
+		function connect() {
+			const socket = Object.assign(new EventEmitter(), {
+				send: vi.fn(),
+				close: vi.fn(),
+				ping: vi.fn(),
+			});
+			const client = new DirectClient("foo", socket as unknown as WebSocket);
+			clientmanager.addClient(client);
+			return { socket, client };
+		}
+
+		const authMessage = (token: AuthToken) => JSON.stringify({ action: "auth", token });
+		const chatMessage = JSON.stringify({
+			action: "req",
+			request: { type: RoomRequestType.ChatRequest, text: "hello" },
+		});
+
+		it("should kick signed out clients without sending them the room", async () => {
+			const { socket } = connect();
+			socket.emit("message", authMessage(anonToken));
+			await new Promise(resolve => setTimeout(resolve, 100));
+
+			expect(socket.close).toHaveBeenCalledWith(OttWebsocketError.MISSING_TOKEN);
+			expect(socket.send).not.toHaveBeenCalled();
+			expect(clientmanager.getClientsInRoom("foo")).toHaveLength(0);
+			socket.emit("close");
+		});
+
+		it("should ignore room requests from signed out clients that keep the socket open", async () => {
+			const room = (await roommanager.getRoom("foo")).unwrap();
+			const processRequest = vi.spyOn(room, "processRequest");
+			const { socket } = connect();
+			// one while the token is still being looked up, and one after the kick
+			socket.emit("message", authMessage(anonToken));
+			socket.emit("message", chatMessage);
+			await new Promise(resolve => setTimeout(resolve, 100));
+			socket.emit("message", chatMessage);
+			await new Promise(resolve => setTimeout(resolve, 100));
+
+			expect(processRequest).not.toHaveBeenCalled();
+			socket.emit("close");
+		});
+
+		it("should let logged in clients join, and kick them when they log out", async () => {
+			const { socket, client } = connect();
+			socket.emit("message", authMessage(userToken));
+			await new Promise(resolve => setTimeout(resolve, 100));
+			expect(socket.close).not.toHaveBeenCalled();
+			expect(clientmanager.getClientsInRoom("foo")).toEqual([client]);
+
+			await tokens.setSessionInfo(userToken, { isLoggedIn: false, username: "anon" });
+			await clientmanager.onUserModified(userToken);
+			expect(socket.close).toHaveBeenCalledWith(OttWebsocketError.MISSING_TOKEN);
+			socket.emit("close");
+		});
+
+		it("should kick signed out clients that join through a balancer", async () => {
+			const con = new BalancerConnectionMock();
+			balancerManager.addBalancerConnection(con);
+			await con.emitInit();
+			for (const [client, token] of [
+				["anon-client", anonToken],
+				["user-client", userToken],
+			]) {
+				con.emit("message", { type: "join", payload: { room: "foo", client, token } });
+			}
+			await new Promise(resolve => setTimeout(resolve, 100));
+
+			expect(con.sendMock).toHaveBeenCalledWith({
+				type: "kick",
+				payload: { client_id: "anon-client", reason: OttWebsocketError.MISSING_TOKEN },
+			});
+			expect(clientmanager.getClient("anon-client")).toBeUndefined();
+			expect(clientmanager.getClientsInRoom("foo").map(c => c.id)).toEqual(["user-client"]);
+			con.emit("disconnect", 1000, "reason");
+		});
 	});
 });
 
