@@ -30,7 +30,7 @@ import type {
 	OttClaimRequest,
 	RoomListItem,
 } from "ott-common/models/rest-api.js";
-import { getApiKey } from "../admin.js";
+import { isValidApiKey } from "../admin.js";
 import { v4 as uuidv4 } from "uuid";
 import { counterHttpErrors } from "../metrics.js";
 import { conf } from "../ott-config.js";
@@ -51,8 +51,9 @@ const router = express.Router();
 const log = getLogger("api/room");
 
 router.get("/list", (req, res) => {
-	const isAuthorized = req.get("apikey") === getApiKey();
-	if (req.get("apikey") && !isAuthorized) {
+	const apiKey = req.get("apikey");
+	const isAuthorized = isValidApiKey(apiKey);
+	if (apiKey && !isAuthorized) {
 		log.warn(
 			`Unauthorized request to room list endpoint: ip=${req.ip} forward-ip=${(
 				req.headers["x-forwarded-for"] ?? "not-present"
@@ -334,8 +335,7 @@ const deleteRoom: RequestHandler<
 	}
 
 	// If not permanent deletion, require admin apikey to unload a room
-	const isAuthorized = req.get("apikey") === getApiKey();
-	if (!isAuthorized) {
+	if (!isValidApiKey(req.get("apikey"))) {
 		res.status(400).json({
 			success: false,
 			error: {

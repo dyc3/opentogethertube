@@ -4,6 +4,7 @@ import {
 	expect,
 	beforeAll,
 	afterAll,
+	beforeEach,
 	afterEach,
 	vi,
 	type MockInstance,
@@ -100,6 +101,56 @@ describe("Room API", () => {
 
 	afterAll(async () => {
 		await owner?.destroy();
+	});
+
+	describe("admin API key", () => {
+		let originalKey: string;
+
+		beforeEach(async () => {
+			originalKey = conf.get("api_key");
+			conf.set("api_key", "");
+			await roommanager.createRoom({
+				name: "unlisted",
+				isTemporary: true,
+				visibility: Visibility.Unlisted,
+			});
+		});
+
+		afterEach(async () => {
+			conf.set("api_key", originalKey);
+			await roommanager.unloadAllRooms();
+		});
+
+		it("hides unlisted rooms when the header and configured key are empty", async () => {
+			const resp = await request(app)
+				.get("/api/room/list")
+				.auth(token, { type: "bearer" })
+				.set("apikey", "")
+				.expect(200);
+
+			expect(resp.body).not.toContainEqual(expect.objectContaining({ name: "unlisted" }));
+		});
+
+		it("denies unloading when the header and configured key are empty", async () => {
+			const resp = await request(app)
+				.delete("/api/room/unlisted")
+				.auth(token, { type: "bearer" })
+				.set("apikey", "")
+				.expect(400);
+
+			expect(resp.body.error.name).toBe("Unauthorized");
+		});
+
+		it("allows listing and unloading unlisted rooms with a valid key", async () => {
+			conf.set("api_key", "test-key");
+			const resp = await request(app)
+				.get("/api/room/list")
+				.set("apikey", "test-key")
+				.expect(200);
+
+			expect(resp.body).toContainEqual(expect.objectContaining({ name: "unlisted" }));
+			await request(app).delete("/api/room/unlisted").set("apikey", "test-key").expect(200);
+		});
 	});
 
 	describe("GET /room/:name", () => {
