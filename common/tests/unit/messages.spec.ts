@@ -39,6 +39,14 @@ describe("ClientMessageSchema", () => {
 		{ action: "kickme", reason: 1000 },
 		{ action: "notify", message: "usernameChanged" },
 		{ action: "req", request: { type: RoomRequestType.PlaybackRequest, state: true } },
+		{ action: "req", request: { type: RoomRequestType.PlayNowRequest, video } },
+		{
+			action: "req",
+			request: {
+				type: RoomRequestType.PlayNowRequest,
+				video: { ...video, subtitleUrl: "https://example.com/captions.vtt" },
+			},
+		},
 		{ action: "req", request: { type: RoomRequestType.AddRequest, video } },
 		{ action: "req", request: { type: RoomRequestType.AddRequest, videos: [video] } },
 		{
@@ -73,6 +81,17 @@ describe("ClientMessageSchema", () => {
 		{ action: "req", request: { type: RoomRequestType.SeekRequest, value: -1 } },
 		{ action: "req", request: { type: RoomRequestType.AddRequest } },
 		{ action: "req", request: { type: RoomRequestType.AddRequest, videos: [] } },
+		{
+			action: "req",
+			request: { type: RoomRequestType.PlayNowRequest, video: { ...video, subtitleUrl: "" } },
+		},
+		{
+			action: "req",
+			request: {
+				type: RoomRequestType.PlayNowRequest,
+				video: { ...video, subtitleUrl: "invalid" },
+			},
+		},
 		{
 			action: "req",
 			request: { type: RoomRequestType.PromoteRequest, targetClientId: "a", role: 9 },
@@ -112,6 +131,7 @@ describe("ServerMessageSchema", () => {
 
 	it.each([
 		{ action: "sync", queue: [{ ...video, service: "unknown" }] },
+		{ action: "sync", queue: [{ ...video, description: null }] },
 		{ action: "sync", grants: [[Role.Moderator, "invalid"]] },
 		{ action: "sync", videoSegments: [{}] },
 		{ action: "user", update: { kind: "update", value: { name: "Sam" } } },

@@ -97,6 +97,14 @@ describe("Peertube", () => {
 		});
 	});
 
+	it.each([false, true])("omits null descriptions with emit_as_direct=%s", async direct => {
+		conf.set("info_extractor.peertube.emit_as_direct", direct);
+		const data = JSON.parse(FIXTURES.get("no-hls")!);
+		apiGetMock.mockResolvedValueOnce({ data: { ...data, description: null } });
+		const result = await adapter.fetchVideoInfo("the.jokertv.eu:no-hls");
+		expect(result.description).toBeUndefined();
+	});
+
 	it("Fetches no-hls video as peertube video", async () => {
 		conf.set("info_extractor.peertube.emit_as_direct", false);
 		const result = await adapter.fetchVideoInfo("the.jokertv.eu:no-hls");

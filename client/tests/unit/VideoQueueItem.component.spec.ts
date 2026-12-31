@@ -163,6 +163,27 @@ describe("VideoQueueItem component", () => {
 		});
 	});
 
+	it("omits blank subtitles when playing an edited preview", async () => {
+		const item = { ...video, service: "direct" };
+		const { wrapper, connection } = mountItem({ item, isPreview: true });
+		await openMenu(wrapper);
+		(document.querySelector('[data-cy="menu-btn-edit-preview"]') as HTMLElement).click();
+		await flush();
+		(document.querySelector('[data-cy="edit-save"]') as HTMLElement).click();
+		await flush();
+		await wrapper.get('[data-cy="btn-play-now"]').trigger("click");
+
+		expect(connection.sent).toEqual([
+			{
+				action: "req",
+				request: {
+					type: RoomRequestType.PlayNowRequest,
+					video: { ...video, service: "direct" },
+				},
+			},
+		]);
+	});
+
 	it("adds preview video with subtitleUrl", async () => {
 		API.post.mockResolvedValue({ data: { success: true } });
 		const directVideo = {

@@ -337,7 +337,7 @@ watch(showEditDialog, open => {
 async function saveEdit() {
 	if (props.isPreview) {
 		// Update the subtitle URL for playNow()
-		item.value.subtitleUrl = editedSubtitleUrl.value ?? undefined;
+		item.value.subtitleUrl = editedSubtitleUrl.value || undefined;
 		showEditDialog.value = false;
 	} else {
 		isLoadingEdit.value = true;
