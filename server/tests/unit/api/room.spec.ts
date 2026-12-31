@@ -118,16 +118,25 @@ describe("Room API", () => {
 
 		afterEach(async () => {
 			conf.set("api_key", originalKey);
-			await roommanager.unloadAllRooms();
+			for (const { name } of [...roommanager.rooms]) {
+				await roommanager.unloadRoom(name, UnloadReason.Admin);
+			}
 		});
 
-		it("hides unlisted rooms when the header and configured key are empty", async () => {
+		it("lists only public rooms when the header and configured key are empty", async () => {
+			await roommanager.createRoom({
+				name: "public",
+				isTemporary: true,
+				visibility: Visibility.Public,
+			});
+
 			const resp = await request(app)
 				.get("/api/room/list")
 				.auth(token, { type: "bearer" })
 				.set("apikey", "")
 				.expect(200);
 
+			expect(resp.body).toContainEqual(expect.objectContaining({ name: "public" }));
 			expect(resp.body).not.toContainEqual(expect.objectContaining({ name: "unlisted" }));
 		});
 
