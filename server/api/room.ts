@@ -50,6 +50,20 @@ import { UnloadReason } from "../generated.js";
 const router = express.Router();
 const log = getLogger("api/room");
 
+router.use((req, res, next) => {
+	if (conf.get("users.allow_anonymous") || req.user || isValidApiKey(req.get("apikey"))) {
+		next();
+		return;
+	}
+	res.status(401).json({
+		success: false,
+		error: {
+			name: "Unauthorized",
+			message: "Must be logged in to use rooms.",
+		},
+	});
+});
+
 router.get("/list", (req, res) => {
 	const apiKey = req.get("apikey");
 	const isAuthorized = isValidApiKey(apiKey);

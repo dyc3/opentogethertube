@@ -465,6 +465,11 @@ export const conf = convict({
 			format: Boolean,
 			default: true,
 		},
+		allow_anonymous: {
+			doc: "Whether to allow users that are not logged in to list, create, view, join, or control rooms. Only restricts rooms, and is not enforced by the load balancer, which serves the list of public rooms by itself.",
+			format: Boolean,
+			default: true,
+		},
 	},
 	video: {
 		sponsorblock: {

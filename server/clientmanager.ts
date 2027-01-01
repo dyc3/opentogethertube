@@ -3,7 +3,7 @@ import type WebSocket from "ws";
 import { wss } from "./websockets.js";
 import { getLogger } from "./logger.js";
 import type { Request } from "express";
-import { createSubscriber } from "./redisclient.js";
+import { createSubscriber, redisClient } from "./redisclient.js";
 import {
 	type ClientMessage,
 	type RoomRequest,
@@ -40,6 +40,9 @@ import { UnloadReason } from "./generated.js";
 
 const log = getLogger("clientmanager");
 
+/** Tells the other monoliths that a token was logged out. They share redis, but not the `usermanager` events. */
+const LOGOUT_CHANNEL = "logout";
+
 const connections: Client[] = [];
 const roomJoins: Map<string, Client[]> = new Map();
 export async function setup(): Promise<void> {
@@ -58,6 +61,7 @@ export async function setup(): Promise<void> {
 	roommanager.on("command", handleCommand);
 
 	usermanager.on("userModified", onUserModified);
+	usermanager.on("logout", (_user, token) => publishLogout(token));
 
 	setupBalancerManager();
 	initBalancerConnections();
@@ -67,6 +71,7 @@ export async function setup(): Promise<void> {
 		const redisSubscriber = await createSubscriber();
 		log.silly("subscribing to announcement channel");
 		await redisSubscriber.subscribe(ANNOUNCEMENT_CHANNEL, onAnnouncement);
+		await redisSubscriber.subscribe(LOGOUT_CHANNEL, onLogoutPublished);
 	}
 }
 
@@ -411,9 +416,16 @@ async function broadcast(roomName: string, msg: ServerMessage) {
 	}
 	const text = JSON.stringify(msg, replacer);
 	const balancers = new Set<string>();
+	const allowAnonymous = conf.get("users.allow_anonymous");
 	for (const client of clients) {
 		if (client instanceof BalancerClient) {
-			balancers.add(client.conn.id);
+			if (allowAnonymous) {
+				balancers.add(client.conn.id);
+			} else {
+				// A balancer relays room broadcasts to every socket in the room, including ones that
+				// have not passed auth yet, so only address the clients that have.
+				client.send(msg);
+			}
 		} else {
 			try {
 				client.sendRaw(text);
@@ -492,14 +504,41 @@ function onAnnouncement(text: string) {
 
 async function onUserModified(token: AuthToken): Promise<void> {
 	log.debug(`User was modified, pulling info and telling rooms`);
-	for (const client of connections) {
+	// kicking can remove the client from `connections`, so iterate over a copy
+	for (const client of [...connections]) {
 		if (client.token === token) {
 			client.session = await tokens.getSessionInfo(token);
+			if (client.token !== token) {
+				// already kicked while the session was being looked up
+				continue;
+			}
+			if (client.kickIfAnonymousDisallowed()) {
+				continue;
+			}
 			await makeRoomRequest(client, {
 				type: RoomRequestType.UpdateUser,
 				info: client.getClientInfo(),
 			});
 		}
+	}
+}
+
+async function publishLogout(token: AuthToken): Promise<void> {
+	if (conf.get("users.allow_anonymous")) {
+		return;
+	}
+	try {
+		await redisClient.publish(LOGOUT_CHANNEL, token);
+	} catch (err) {
+		log.error(`Failed to tell other monoliths about a logout: ${err}`);
+	}
+}
+
+async function onLogoutPublished(token: AuthToken): Promise<void> {
+	try {
+		await onUserModified(token);
+	} catch (err) {
+		log.error(`Failed to process a logout: ${err}`);
 	}
 }
 
@@ -574,6 +613,7 @@ export default {
 	setup,
 	shutdown,
 	onUserModified,
+	onLogoutPublished,
 	getClientByToken,
 	makeRoomRequest,
 	addClient,

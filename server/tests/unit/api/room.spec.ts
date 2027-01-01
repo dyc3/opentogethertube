@@ -162,6 +162,114 @@ describe("Room API", () => {
 		});
 	});
 
+	describe("when anonymous users are not allowed", () => {
+		let ownerToken: AuthToken;
+		let originalKey: string;
+
+		beforeAll(async () => {
+			ownerToken = await tokens.mint();
+			await tokens.setSessionInfo(ownerToken, { isLoggedIn: true, user_id: owner.id });
+		});
+
+		beforeEach(async () => {
+			originalKey = conf.get("api_key");
+			conf.set("api_key", "test-key");
+			conf.set("users.allow_anonymous", false);
+			await roommanager.createRoom({
+				name: "private",
+				isTemporary: true,
+				visibility: Visibility.Public,
+			});
+		});
+
+		afterEach(async () => {
+			conf.set("api_key", originalKey);
+			conf.set("users.allow_anonymous", true);
+			for (const { name } of [...roommanager.rooms]) {
+				await roommanager.unloadRoom(name, UnloadReason.Admin);
+			}
+		});
+
+		it.each([
+			["get", "/api/room/list"],
+			["post", "/api/room/generate"],
+			["post", "/api/room/create"],
+			["get", "/api/room/private"],
+			["patch", "/api/room/private"],
+			["delete", "/api/room/private"],
+			["post", "/api/room/private/undo"],
+			["post", "/api/room/private/vote"],
+			["delete", "/api/room/private/vote"],
+			["post", "/api/room/private/queue"],
+			["patch", "/api/room/private/queue"],
+			["delete", "/api/room/private/queue"],
+		] as const)("should refuse signed out users: %s %s", async (method, path) => {
+			const agent = request(app);
+			const resp = await agent[method](path)
+				.auth(token, { type: "bearer" })
+				.expect("Content-Type", JSON_CONTENT_TYPE_REGEX)
+				.expect(401);
+			expect(resp.body).toMatchObject({
+				success: false,
+				error: { name: "Unauthorized" },
+			});
+			expect(roommanager.rooms.map(room => room.name)).toEqual(["private"]);
+		});
+
+		it("should allow logged in users", async () => {
+			const resp = await request(app)
+				.get("/api/room/list")
+				.auth(ownerToken, { type: "bearer" })
+				.expect(200);
+			expect(resp.body).toHaveLength(1);
+			await request(app)
+				.get("/api/room/private")
+				.auth(ownerToken, { type: "bearer" })
+				.expect(200);
+			await request(app)
+				.post("/api/room/generate")
+				.auth(ownerToken, { type: "bearer" })
+				.send({})
+				.expect(201);
+		});
+
+		it("should allow requests with a valid api key", async () => {
+			await request(app).get("/api/room/list").set("apikey", "test-key").expect(200);
+			await request(app).delete("/api/room/private").set("apikey", "test-key").expect(200);
+		});
+
+		it("should let signed out users register and log in, and then use rooms", async () => {
+			const userToken = (await request(app).get("/api/auth/grant").expect(200)).body.token;
+			const credentials = { username: "newcomer", password: "password1234" };
+			try {
+				await request(app)
+					.post("/api/user/register")
+					.auth(userToken, { type: "bearer" })
+					.send({ ...credentials, email: "newcomer@localhost" })
+					.expect(201);
+				await request(app)
+					.post("/api/user/logout")
+					.auth(userToken, { type: "bearer" })
+					.expect(200);
+				await request(app)
+					.get("/api/room/private")
+					.auth(userToken, { type: "bearer" })
+					.expect(401);
+				await request(app)
+					.post("/api/user/login")
+					.auth(userToken, { type: "bearer" })
+					.send(credentials)
+					.expect(200);
+				await request(app)
+					.get("/api/room/private")
+					.auth(userToken, { type: "bearer" })
+					.expect(200);
+			} finally {
+				await (await usermanager.getUser({ user: credentials.username })).destroy();
+			}
+		});
+	});
+
 	describe("GET /room/:name", () => {
 		let getSessionInfoSpy: MockInstance;
 		let validateSpy: MockInstance;

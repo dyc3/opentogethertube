@@ -5,7 +5,17 @@
 		</div>
 
 		<div
-			v-if="rooms.length === 0 && !isLoading"
+			v-if="loadFailed && !isLoading"
+			class="flex min-h-[50vh] flex-col items-center justify-center gap-6"
+			data-cy="room-list-load-failed"
+		>
+			<p class="text-center text-lg text-muted-foreground">
+				{{ $t("room-list.load-failed") }}
+			</p>
+		</div>
+
+		<div
+			v-if="rooms.length === 0 && !isLoading && !loadFailed"
 			class="flex min-h-[50vh] flex-col items-center justify-center gap-6"
 		>
 			<span class="label-mono text-signal">{{ $t("room-list.empty-eyebrow") }}</span>
@@ -78,7 +88,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useDisplay } from "@/components/ui/useDisplay";
 import { mdiAccountMultiple } from "@mdi/js";
 import { API } from "@/common-http";
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { createRoomHelper } from "@/util/roomcreator";
 import { useStore } from "@/store";
 import AppFooter from "@/components/AppFooter.vue";
@@ -87,16 +97,36 @@ import PageHeader from "@/components/PageHeader.vue";
 import placeholderUrl from "@/assets/placeholder.svg";
 
 const isLoading = ref(false);
+const loadFailed = ref(false);
 const rooms = ref([]);
 const store = useStore();
 const display = useDisplay();
 
-onMounted(async () => {
+async function loadRooms() {
 	isLoading.value = true;
-	const result = await API.get("/room/list");
-	isLoading.value = false;
-	rooms.value = result.data;
-});
+	loadFailed.value = false;
+	try {
+		const result = await API.get("/room/list");
+		rooms.value = result.data;
+	} catch (err) {
+		console.error("Failed to load rooms", err);
+		loadFailed.value = true;
+	} finally {
+		isLoading.value = false;
+	}
+}
+
+onMounted(loadRooms);
+
+// the server may require users to be logged in to list rooms
+watch(
+	() => store.state.user,
+	async user => {
+		if (user && loadFailed.value) {
+			await loadRooms();
+		}
+	},
+);
 
 async function createRoom() {
 	await createRoomHelper(store);

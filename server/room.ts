@@ -55,6 +55,7 @@ import { replacer } from "ott-common/serialize.js";
 import {
 	ClientNotFoundInRoomException,
 	ImpossiblePromotionException,
+	MissingToken,
 	VideoAlreadyQueuedException,
 	VideoNotFoundException,
 	UnsupportedSubtitleType,
@@ -1016,6 +1017,9 @@ export class Room implements RoomState {
 		const session = await tokens.getSessionInfo(authorization.token);
 		if (!session) {
 			throw new Error("Invalid token, unauthorized request");
+		}
+		if (!session.isLoggedIn && !conf.get("users.allow_anonymous")) {
+			throw new MissingToken();
 		}
 
 		let username: string;
