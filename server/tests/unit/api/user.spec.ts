@@ -502,6 +502,111 @@ describe("User API", () => {
 					expect(resp.body.success).toBe(true);
 				});
 		});
+
+		it("should invalidate other sessions after a password change while keeping the current session logged in", async () => {
+			// Log in on browser 1 (current session)
+			await request(app)
+				.post("/api/user/login")
+				.set("Authorization", `Bearer ${token}`)
+				.send({ user: "forced test user", password: "test1234" })
+				.expect(200);
+
+			// Log in on browser 2 (other session for the same user)
+			const otherGrant = await request(app).get("/api/auth/grant").expect(200);
+			const otherToken = otherGrant.body.token;
+			await request(app)
+				.post("/api/user/login")
+				.set("Authorization", `Bearer ${otherToken}`)
+				.send({ user: "forced test user", password: "test1234" })
+				.expect(200);
+
+			// Log in as a different user to verify their session is untouched
+			const unrelatedGrant = await request(app).get("/api/auth/grant").expect(200);
+			const unrelatedToken = unrelatedGrant.body.token;
+			await request(app)
+				.post("/api/user/login")
+				.set("Authorization", `Bearer ${unrelatedToken}`)
+				.send({ user: "test user", password: "test1234" })
+				.expect(200);
+
+			// Change password from browser 1
+			await request(app)
+				.patch("/api/user/account")
+				.set("Authorization", `Bearer ${token}`)
+				.send({ newPassword: "Password123", currentPassword: "test1234" })
+				.expect(200);
+
+			// Browser 1 stays logged in
+			await request(app)
+				.get("/api/user")
+				.set("Authorization", `Bearer ${token}`)
+				.expect(200)
+				.then(resp => {
+					expect(resp.body.loggedIn).toBe(true);
+					expect(resp.body.username).toBe("forced test user");
+				});
+
+			// Browser 2's direct API request with old token is rejected
+			await request(app)
+				.get("/api/user/account")
+				.set("Authorization", `Bearer ${otherToken}`)
+				.expect(401);
+
+			// When browser 2 reloads (/api/auth/grant -> /api/user), it gets a new logged-out token
+			const reloadGrant = await request(app)
+				.get("/api/auth/grant")
+				.set("Authorization", `Bearer ${otherToken}`)
+				.expect(200);
+			expect(reloadGrant.body.token).not.toBe(otherToken);
+
+			await request(app)
+				.get("/api/user")
+				.set("Authorization", `Bearer ${reloadGrant.body.token}`)
+				.expect(200)
+				.then(resp => {
+					expect(resp.body.loggedIn).toBe(false);
+				});
+
+			// Unrelated user's session remains logged in
+			await request(app)
+				.get("/api/user")
+				.set("Authorization", `Bearer ${unrelatedToken}`)
+				.expect(200)
+				.then(resp => {
+					expect(resp.body.loggedIn).toBe(true);
+					expect(resp.body.username).toBe("test user");
+				});
+		});
+
+		it("should keep other sessions logged in when only changing email", async () => {
+			await request(app)
+				.post("/api/user/login")
+				.set("Authorization", `Bearer ${token}`)
+				.send({ user: "forced test user", password: "test1234" })
+				.expect(200);
+
+			const otherGrant = await request(app).get("/api/auth/grant").expect(200);
+			const otherToken = otherGrant.body.token;
+			await request(app)
+				.post("/api/user/login")
+				.set("Authorization", `Bearer ${otherToken}`)
+				.send({ user: "forced test user", password: "test1234" })
+				.expect(200);
+
+			await request(app)
+				.patch("/api/user/account")
+				.set("Authorization", `Bearer ${token}`)
+				.send({ email: "still-logged-in@example.com" })
+				.expect(200);
+
+			await request(app)
+				.get("/api/user")
+				.set("Authorization", `Bearer ${otherToken}`)
+				.expect(200)
+				.then(resp => {
+					expect(resp.body.loggedIn).toBe(true);
+				});
+		});
 	});
 
 	describe("DELETE /user/account/discord", () => {
