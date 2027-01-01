@@ -122,6 +122,53 @@ describe("Account Recovery", () => {
 		});
 	});
 
+	it("should invalidate other logged-in sessions when recovering an account", async () => {
+		const otherGrant = await request(app).get("/api/auth/grant").expect(200);
+		const otherToken = otherGrant.body.token;
+		await request(app)
+			.post("/api/user/login")
+			.set("Authorization", `Bearer ${otherToken}`)
+			.send({ user: "email@localhost.com", password: "test5678" })
+			.expect(200);
+
+		await redisClient.set("accountrecovery:recover-sessions", "email@localhost.com");
+
+		const resp = await request(app)
+			.post("/api/user/recover/verify")
+			.set("Authorization", `Bearer ${token}`)
+			.send({
+				verifyKey: "recover-sessions",
+				newPassword: "Recovered123",
+			} satisfies OttApiRequestAccountRecoveryVerify)
+			.expect(200);
+
+		expect(resp.body).toMatchObject({
+			success: true,
+		});
+
+		// The recovering session is logged in
+		await request(app)
+			.get("/api/user")
+			.set("Authorization", `Bearer ${token}`)
+			.expect(200)
+			.then(userResp => {
+				expect(userResp.body.loggedIn).toBe(true);
+				expect(userResp.body.username).toBe("email user");
+			});
+
+		// The pre-existing session on another device is invalidated
+		await request(app)
+			.get("/api/user/account")
+			.set("Authorization", `Bearer ${otherToken}`)
+			.expect(401);
+
+		const reloadGrant = await request(app)
+			.get("/api/auth/grant")
+			.set("Authorization", `Bearer ${otherToken}`)
+			.expect(200);
+		expect(reloadGrant.body.token).not.toBe(otherToken);
+	});
+
 	it.each([
 		{},
 		{ verifyKey: "foo" },

@@ -127,7 +127,9 @@ const patchAccount: RequestHandler<
 		}
 
 		try {
-			await usermanager.changeUserPassword(req.user, newPassword);
+			await usermanager.changeUserPassword(req.user, newPassword, {
+				keepToken: req.token,
+			});
 		} catch (err) {
 			res.status(400).json({
 				success: false,

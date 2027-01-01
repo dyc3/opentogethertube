@@ -890,12 +890,12 @@ async function sendPasswordResetEmail(email: string): Promise<Result<void, Maile
 }
 
 /**
- * Changes a user's password.
+ * Changes a user's password and invalidates existing sessions.
  */
 async function changeUserPassword(
 	user: User,
 	newPassword: string,
-	opts: { validatePassword?: boolean } = {},
+	opts: { validatePassword?: boolean; keepToken?: AuthToken } = {},
 ) {
 	const options = _.defaults(opts, { validatePassword: true });
 	if (options?.validatePassword && !isPasswordValid(newPassword)) {
@@ -906,6 +906,10 @@ async function changeUserPassword(
 	user.hash = hash;
 	user.salt = newSalt;
 	await user.save();
+	await tokens.invalidateUserSessions(user.id);
+	if (options.keepToken) {
+		await tokens.setSessionInfo(options.keepToken, { isLoggedIn: true, user_id: user.id });
+	}
 }
 
 const errorHandler: ErrorRequestHandler = (err: Error, req, res) => {
