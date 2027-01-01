@@ -18,11 +18,12 @@ import type WebSocket from "ws";
 import tokens from "../../auth/tokens.js";
 import usermanager from "../../usermanager.js";
 import type { User } from "../../models/user.js";
-import { buildClients } from "../../redisclient.js";
+import { buildClients, redisClient } from "../../redisclient.js";
 import { type Result, ok } from "ott-common/result.js";
 import roommanager from "../../roommanager.js";
 import { loadModels } from "../../models/index.js";
-import type { Request } from "express";
+import express, { type Request } from "express";
+import request from "supertest";
 import { loadConfigFile, conf } from "../../ott-config.js";
 import { type M2BInit, UnloadReason, type MsgB2M } from "../../generated.js";
 
@@ -313,6 +314,88 @@ describe("ClientManager", () => {
 			expect(clientmanager.getClient("anon-client")).toBeUndefined();
 			expect(clientmanager.getClientsInRoom("foo").map(c => c.id)).toEqual(["user-client"]);
 			con.emit("disconnect", 1000, "reason");
+		});
+
+		it("should only address room messages to logged in clients of a balancer", async () => {
+			const con = new BalancerConnectionMock();
+			balancerManager.addBalancerConnection(con);
+			await con.emitInit();
+			con.emit("message", {
+				type: "join",
+				payload: { room: "foo", client: "user-client", token: userToken },
+			});
+			await new Promise(resolve => setTimeout(resolve, 100));
+			con.sendMock.mockClear();
+
+			// the balancer already has this client in the room, but its token is still being looked up
+			con.emit("message", {
+				type: "join",
+				payload: { room: "foo", client: "anon-client", token: anonToken },
+			});
+			con.emit("message", {
+				type: "client_msg",
+				payload: { client_id: "user-client", payload: JSON.parse(chatMessage) },
+			});
+			await new Promise(resolve => setTimeout(resolve, 100));
+
+			const roomMessages = con.sendMock.mock.calls
+				.map(([msg]) => msg)
+				.filter(msg => msg.type === "room_msg");
+			expect(roomMessages).toContainEqual({
+				type: "room_msg",
+				payload: expect.objectContaining({
+					client_id: "user-client",
+					payload: expect.objectContaining({ action: "chat", text: "hello" }),
+				}),
+			});
+			for (const msg of roomMessages) {
+				expect(msg.payload).toHaveProperty("client_id", "user-client");
+			}
+			con.emit("disconnect", 1000, "reason");
+		});
+
+		it("should tell other monoliths about a logout", async () => {
+			const publish = vi.spyOn(redisClient, "publish");
+			const app = express();
+			app.use((req, _res, next) => {
+				Object.assign(req, {
+					user,
+					token: userToken,
+					logout: (callback: () => void) => callback(),
+				});
+				next();
+			});
+			app.use(usermanager.router);
+
+			await request(app).post("/logout").expect(200);
+			expect(publish).toHaveBeenCalledWith("logout", userToken);
+
+			publish.mockClear();
+			conf.set("users.allow_anonymous", true);
+			await request(app).post("/logout").expect(200);
+			expect(publish).not.toHaveBeenCalled();
+			publish.mockRestore();
+		});
+
+		it("should kick clients once when another monolith logs them out", async () => {
+			const clients = [connect(), connect()];
+			for (const { socket } of clients) {
+				socket.emit("message", authMessage(userToken));
+			}
+			await new Promise(resolve => setTimeout(resolve, 100));
+			expect(clientmanager.getClientsInRoom("foo")).toHaveLength(2);
+
+			await tokens.setSessionInfo(userToken, { isLoggedIn: false, username: "anon" });
+			// the monolith that handled the logout gets both the local event and the message
+			await Promise.all([
+				clientmanager.onUserModified(userToken),
+				clientmanager.onLogoutPublished(userToken),
+			]);
+			for (const { socket } of clients) {
+				expect(socket.close).toHaveBeenCalledTimes(1);
+				expect(socket.close).toHaveBeenCalledWith(OttWebsocketError.MISSING_TOKEN);
+				socket.emit("close");
+			}
 		});
 	});
 });
